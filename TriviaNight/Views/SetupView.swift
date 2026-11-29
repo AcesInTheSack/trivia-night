@@ -6,6 +6,7 @@ struct SetupView: View {
     @State private var showSaved = false
 
     var body: some View {
+        ScrollViewReader { proxy in
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 header
@@ -34,6 +35,7 @@ struct SetupView: View {
                          hint: "Add teams to keep score in the app. Names are saved for next time. Skip this to keep score on paper.") {
                     TeamsEditor(model: model)
                 }
+                .id("teams")
                 RandomCard(model: model)
             }
             .frame(maxWidth: 980)
@@ -43,6 +45,8 @@ struct SetupView: View {
             .frame(maxWidth: .infinity)
         }
         .scrollIndicators(.hidden)
+        .onAppear { if model.demoPanel == "teams" { proxy.scrollTo("teams", anchor: .center) } }
+        }
         .safeAreaInset(edge: .bottom) { launchBar }
         .sheet(isPresented: $showSaved) { SavedGamesView(model: model) }
         .overlay {

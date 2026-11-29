@@ -6,9 +6,121 @@ struct Question: Identifiable, Hashable {
     let difficulty: Int     // 1...10
     let text: String
     let answer: String
+    /// Normalized forms used to keep clashing questions out of the same game.
+    let answerKey: String
+    let answerCore: String
+    let textKey: String
+
+    init(id: String, category: String, difficulty: Int, text: String, answer: String) {
+        self.id = id
+        self.category = category
+        self.difficulty = difficulty
+        self.text = text
+        self.answer = answer
+        answerKey = Clash.normalize(answer)
+        answerCore = Clash.core(answerKey)
+        textKey = " " + Clash.normalize(text) + " "
+    }
 
     /// Points a team earns for getting it right: the question's difficulty.
     var points: Int { difficulty }
+}
+
+/// Two questions clash when they share an answer ("Who wrote Hamlet?" and "Who wrote Romeo and
+/// Juliet?") or when one question's text gives away the other's answer. The picker keeps
+/// clashing questions out of the same game when the bank has alternatives.
+enum Clash {
+    /// Same rules as scripts/import_questions.py: fold accents and case, drop . ' ` and ’,
+    /// turn anything else that isn't a letter or digit into a space, collapse spaces.
+    static func normalize(_ s: String) -> String {
+        let folded = s.folding(options: [.diacriticInsensitive, .caseInsensitive, .widthInsensitive], locale: nil).lowercased()
+        var out = ""
+        out.reserveCapacity(folded.count)
+        var lastSpace = true
+        for ch in folded {
+            if ch == "." || ch == "'" || ch == "’" || ch == "`" { continue }
+            if (ch >= "a" && ch <= "z") || (ch >= "0" && ch <= "9") {
+                out.append(ch)
+                lastSpace = false
+            } else if !lastSpace {
+                out.append(" ")
+                lastSpace = true
+            }
+        }
+        if out.hasSuffix(" ") { out.removeLast() }
+        return out
+    }
+
+    static func core(_ key: String) -> String {
+        for article in ["the ", "a ", "an "] where key.hasPrefix(article) {
+            return String(key.dropFirst(article.count))
+        }
+        return key
+    }
+
+    static func between(_ a: Question, _ b: Question) -> Bool {
+        if a.id == b.id { return false }
+        if a.answerKey.count > 2 && a.answerKey == b.answerKey { return true }
+        return givesAway(a, b) || givesAway(b, a)
+    }
+
+    /// True when `other`'s text contains `q`'s answer as whole words.
+    static func givesAway(_ q: Question, _ other: Question) -> Bool {
+        guard q.answerCore.count >= 5 else { return false }
+        return other.textKey.contains(" " + q.answerCore + " ")
+    }
+
+    static func any(_ q: Question, in others: [Question]) -> Bool {
+        others.contains { between(q, $0) }
+    }
+}
+
+/// Fast clash checks while building a game: set lookups instead of comparing every pair,
+/// so even a game using the whole bank builds quickly.
+struct ClashTracker {
+    private var answers = Set<String>()
+    private var cores = Set<String>()
+    private var grams = Set<String>()
+    private var gramCache: [String: Set<String>] = [:]
+
+    init(_ questions: [Question] = []) {
+        for q in questions { add(q) }
+    }
+
+    /// Every run of 1 to 8 consecutive words in a normalized text.
+    static func grams(of textKey: String) -> Set<String> {
+        let words = textKey.split(separator: " ")
+        var out = Set<String>()
+        for i in words.indices {
+            var g = ""
+            for j in i..<min(i + 8, words.count) {
+                if j > i { g += " " }
+                g += words[j]
+                out.insert(g)
+            }
+        }
+        return out
+    }
+
+    private mutating func gramsFor(_ q: Question) -> Set<String> {
+        if let g = gramCache[q.id] { return g }
+        let g = ClashTracker.grams(of: q.textKey)
+        gramCache[q.id] = g
+        return g
+    }
+
+    mutating func clashes(_ q: Question) -> Bool {
+        if q.answerKey.count > 2 && answers.contains(q.answerKey) { return true }
+        if q.answerCore.count >= 5 && grams.contains(q.answerCore) { return true }
+        if !cores.isEmpty && !cores.isDisjoint(with: gramsFor(q)) { return true }
+        return false
+    }
+
+    mutating func add(_ q: Question) {
+        if q.answerKey.count > 2 { answers.insert(q.answerKey) }
+        if q.answerCore.count >= 5 { cores.insert(q.answerCore) }
+        grams.formUnion(gramsFor(q))
+    }
 }
 
 /// A "closest number wins" question, used only to break a tie for first place.
@@ -154,10 +266,11 @@ enum GameBuilder {
         settings: GameSettings,
         avoiding used: Set<String> = [],
         excluding: Set<String> = [],
+        alongside: [Question] = [],
         rng: inout R
     ) -> [Question] {
         if settings.random {
-            return buildRandom(bank: bank, count: settings.questionCount, avoiding: used, excluding: excluding, rng: &rng)
+            return buildRandom(bank: bank, count: settings.questionCount, avoiding: used, excluding: excluding, alongside: alongside, rng: &rng)
         }
         let cats = bank.categories
             .filter { settings.selected.contains($0.name) }
@@ -179,6 +292,7 @@ enum GameBuilder {
         }
 
         var picks: [String: [Question]] = [:]
+        var tracker = ClashTracker(alongside)
         for cat in cats {
             let target = settings.difficulty(for: cat.name)
             let ranked = cat.questions.shuffled(using: &rng).enumerated().sorted { a, b in
@@ -188,7 +302,19 @@ enum GameBuilder {
                 if da != db { return da < db }
                 return a.offset < b.offset
             }.map(\.element)
-            picks[cat.name] = Array(ranked.prefix(perCategory[cat.name, default: 0])).shuffled(using: &rng)
+            // Preference: unplayed and no clash, then unplayed even if it clashes (a repeat is
+            // worse than a shared answer), then played without a clash, then anything.
+            let want = perCategory[cat.name, default: 0]
+            var chosen: [Question] = []
+            let tiers = [ranked.filter { !used.contains($0.id) }, ranked.filter { used.contains($0.id) }]
+            for tier in tiers where chosen.count < want {
+                var skipped: [Question] = []
+                for q in tier where chosen.count < want {
+                    if tracker.clashes(q) { skipped.append(q) } else { chosen.append(q); tracker.add(q) }
+                }
+                for q in skipped where chosen.count < want { chosen.append(q); tracker.add(q) }
+            }
+            picks[cat.name] = chosen.shuffled(using: &rng)
         }
 
         var out: [Question] = []
@@ -218,6 +344,7 @@ enum GameBuilder {
         count: Int,
         avoiding used: Set<String> = [],
         excluding: Set<String> = [],
+        alongside: [Question] = [],
         rng: inout R
     ) -> [Question] {
         var pools: [String: [Question]] = [:]
@@ -229,6 +356,7 @@ enum GameBuilder {
         let gap = min(5, max(0, bank.categories.count - 1))
         var recent: [String] = []
         var out: [Question] = []
+        var tracker = ClashTracker(alongside)
 
         while out.count < total {
             let nonEmpty = bank.categories.map(\.name).filter { !(pools[$0]?.isEmpty ?? true) }
@@ -242,12 +370,20 @@ enum GameBuilder {
             let cat = choices.randomElement(using: &rng)!
             let target = randomDifficulty(using: &rng)
             var pool = pools[cat]!
-            let best = pool.indices.min { a, b in
-                let ua = used.contains(pool[a].id), ub = used.contains(pool[b].id)
-                if ua != ub { return !ua }
-                return abs(pool[a].difficulty - target) < abs(pool[b].difficulty - target)
-            }!
-            out.append(pool.remove(at: best))
+            // Rank: unplayed first, then no clash, then closest to the slot's difficulty.
+            var best = pool.startIndex
+            var bestKey = (2, 2, Int.max)
+            for i in pool.indices {
+                let u = used.contains(pool[i].id) ? 1 : 0
+                if u > bestKey.0 { continue }
+                let c = tracker.clashes(pool[i]) ? 1 : 0
+                let key = (u, c, abs(pool[i].difficulty - target))
+                if key < bestKey { bestKey = key; best = i }
+                if key == (0, 0, 0) { break }
+            }
+            let picked = pool.remove(at: best)
+            tracker.add(picked)
+            out.append(picked)
             pools[cat] = pool
             recent.append(cat)
         }

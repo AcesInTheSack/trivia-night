@@ -1,6 +1,15 @@
-# Trivia Night (working title)
+# Trivia Night: Big Screen
 
-An iPhone and iPad app for running an in-person trivia night. The host mirrors the device to a TV with AirPlay or a cable, picks categories, question count, difficulty, and a timer, then steps through question slides. The answer stays hidden until the host taps Show Answer, every time a slide appears.
+An iPhone and iPad app for running an in-person trivia night. The host picks categories, question count, difficulty, a timer and (optionally) teams, then steps through question slides on the TV. The answer stays hidden until the host taps Show Answer, every time a slide appears.
+
+Version 2.0 ("Host mode", iOS only; the Android app stays at 1.0):
+
+- **Host view on a second screen.** Connect a TV by AirPlay or HDMI and the app puts the room's view on the TV while the phone or iPad becomes a private control screen with the answer, scoring buttons and a preview of the next question. Plain screen mirroring still works as before.
+- **Scorekeeper.** Teams are saved on the device. Each question is worth its difficulty in points; after Show Answer the host taps the teams that got it right. A tie for first goes to a "closest number wins" tiebreaker (`questions/tiebreakers.txt`, built into `TriviaNight/Resources/tiebreakers.json` by `scripts/build_tiebreakers.py`).
+- **Saved games.** Every tap saves the game. A game interrupted by a restart or dead battery offers "Resume game?" on the next launch, and Pause & save keeps a game for another night.
+- **Start Timer.** Each question waits with the clock full; the screen's edge flashes when time runs out.
+- **Edit Game, Jump to a question, Random mix.**
+- **No clashing questions in one game.** The picker keeps out a second question with the same answer, or one whose text gives away another's answer, whenever the bank has an alternative.
 
 Built with SwiftUI, iOS 17+.
 
@@ -9,9 +18,9 @@ Built with SwiftUI, iOS 17+.
 ```
 project.yml                 XcodeGen spec (the .xcodeproj is generated, not committed)
 TriviaNight/App             app entry point and screen switching
-TriviaNight/Models          question bank, game settings, question picker, app state
-TriviaNight/Views           setup, splash, question slide, end screen, theme
-TriviaNight/Resources       questions.json (15 categories × 20), asset catalog
+TriviaNight/Models          question bank, game settings, question picker, saved games, app state
+TriviaNight/Views           setup, splash, question slide, host controls, scores, tiebreaker, saved games, end screen, theme
+TriviaNight/Resources       questions.json, tiebreakers.json, asset catalog
 TriviaNightTests            unit tests for question picking and game flow
 .github/workflows/ci.yml    builds, runs tests, and captures simulator screenshots on every push
 .github/workflows/testflight.yml   signed build + TestFlight upload (manual)
@@ -28,6 +37,8 @@ To load a new pool, put it in a CSV with columns `category, difficulty, question
 python3 scripts/import_questions.py pool.csv            # replace the bank
 python3 scripts/import_questions.py more.csv --merge    # add to the bank
 ```
+
+`scripts/check_pool.py` lists questions that share an answer within a category or give away another question's answer. The app already keeps those pairs out of the same game, so the report is for spotting near-duplicates worth rewriting. Pairs reviewed and judged fine go in `questions/check_pool_ok.txt`.
 
 The script assigns the IDs, drops duplicates (ignoring case, punctuation and spacing), and lists rows it skipped and duplicates whose answers disagree. Because an ID depends only on the question text, re-importing never changes the ID of a question that's already been played.
 

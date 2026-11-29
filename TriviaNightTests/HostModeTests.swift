@@ -413,4 +413,74 @@ final class HostModeTests: XCTestCase {
         let up = makeModel(clock: clock); up.applyDemo("timeup")
         XCTAssertNotNil(up.timeUpAt(clock.date))
     }
+
+    // MARK: Clashes
+
+    func testNormalizeMatchesTheImportScript() {
+        XCTAssertEqual(Clash.normalize("  Gabriel García Márquez "), "gabriel garcia marquez")
+        XCTAssertEqual(Clash.normalize("U.S. Route 66 — don’t"), "us route 66 dont")
+        XCTAssertEqual(Clash.core("the giraffe"), "giraffe")
+    }
+
+    func testClashRules() {
+        let hamlet = Question(id: "q1", category: "Literature", difficulty: 1, text: "Who wrote the play “Hamlet”?", answer: "William Shakespeare")
+        let romeo = Question(id: "q2", category: "Literature", difficulty: 1, text: "Who wrote “Romeo and Juliet”?", answer: "William Shakespeare")
+        let globe = Question(id: "q3", category: "History", difficulty: 4, text: "Which theater is linked to William Shakespeare?", answer: "The Globe")
+        let mars = Question(id: "q4", category: "Science", difficulty: 2, text: "Which planet is called the Red Planet?", answer: "Mars")
+        XCTAssertTrue(Clash.between(hamlet, romeo), "same answer")
+        XCTAssertTrue(Clash.between(hamlet, globe), "the Globe question gives away Shakespeare")
+        XCTAssertFalse(Clash.between(hamlet, mars))
+    }
+
+    func testGamesAvoidClashingQuestions() {
+        for seed in 1...20 {
+            var rng = SeededRNG(seed: UInt64(seed))
+            var s = GameSettings()
+            s.selected = Set(bank.categories.map(\.name))
+            s.questionCount = 60
+            let game = GameBuilder.build(bank: bank, settings: s, rng: &rng)
+            XCTAssertEqual(game.count, 60)
+            for (i, q) in game.enumerated() {
+                XCTAssertFalse(Clash.any(q, in: Array(game[(i + 1)...])), "seed \(seed): \(q.text)")
+            }
+            let random = GameBuilder.buildRandom(bank: bank, count: 40, rng: &rng)
+            for (i, q) in random.enumerated() {
+                XCTAssertFalse(Clash.any(q, in: Array(random[(i + 1)...])), "random seed \(seed): \(q.text)")
+            }
+        }
+    }
+
+    func testClashAvoidanceNeverCausesRepeats() {
+        // Literature only, with everything but 30 questions already played: the 30 unplayed must all be used.
+        var s = GameSettings()
+        s.selected = ["Literature"]
+        s.questionCount = 30
+        let lit = bank.category(named: "Literature")!.questions
+        let played = Set(lit.dropFirst(30).map(\.id))
+        var rng = SeededRNG(seed: 4)
+        let game = GameBuilder.build(bank: bank, settings: s, avoiding: played, rng: &rng)
+        XCTAssertEqual(Set(game.map(\.id)), Set(lit.prefix(30).map(\.id)))
+    }
+
+    func testTrackerAgreesWithThePairwiseRule() {
+        let qs = Array(bank.categories.flatMap(\.questions).prefix(600))
+        var rng = SeededRNG(seed: 2)
+        for _ in 0..<300 {
+            let placed = (0..<15).map { _ in qs.randomElement(using: &rng)! }
+            let q = qs.randomElement(using: &rng)!
+            var tracker = ClashTracker(placed.filter { $0.id != q.id })
+            XCTAssertEqual(tracker.clashes(q), Clash.any(q, in: placed.filter { $0.id != q.id }), q.text)
+        }
+    }
+
+    func testWholeBankGameBuildsQuickly() {
+        var s = GameSettings()
+        s.selected = Set(bank.categories.map(\.name))
+        s.questionCount = bank.totalQuestions
+        var rng = SeededRNG(seed: 8)
+        let start = Date()
+        let game = GameBuilder.build(bank: bank, settings: s, rng: &rng)
+        XCTAssertEqual(game.count, bank.totalQuestions)
+        XCTAssertLessThan(Date().timeIntervalSince(start), 5)
+    }
 }

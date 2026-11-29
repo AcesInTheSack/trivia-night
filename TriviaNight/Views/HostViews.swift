@@ -44,8 +44,10 @@ struct HostGameView: View {
              + Text("of \(model.game.count)").foregroundStyle(Theme.muted))
                 .font(Theme.display(22, .bold))
                 .fixedSize()
-            TVBadge()
-            Spacer(minLength: 8)
+            ViewThatFits(in: .horizontal) {
+                HStack { TVBadge(); Spacer(minLength: 8) }
+                HStack { TVBadge(compact: true); Spacer(minLength: 8) }
+            }
             GameMenu(model: model, sheet: $sheet, size: 14)
         }
     }
@@ -151,13 +153,27 @@ struct HostCard<Content: View>: View {
 
 /// Shows the host the TV is connected and getting its own picture.
 struct TVBadge: View {
+    var compact = false
     var body: some View {
         Label("TV connected", systemImage: "tv")
+            .labelStyle(TVBadgeLabelStyle(compact: compact))
+            .lineLimit(1)
+            .fixedSize()
             .font(Theme.body(12, .semibold))
             .foregroundStyle(Theme.teal)
             .padding(.horizontal, 10).padding(.vertical, 5)
             .background(Capsule().fill(Theme.teal.opacity(0.12)))
             .accessibilityLabel("TV connected. The TV shows the room's view.")
+    }
+}
+
+struct TVBadgeLabelStyle: LabelStyle {
+    var compact: Bool
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: 5) {
+            configuration.icon
+            if !compact { configuration.title }
+        }
     }
 }
 

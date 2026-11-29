@@ -1,0 +1,2 @@
+# Pairs flagged by scripts/check_pool.py that a person reviewed and judged fine.
+# One "id|id" per line. Lines starting with # are ignored.

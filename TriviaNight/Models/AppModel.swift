@@ -457,6 +457,7 @@ final class AppModel {
                 bank: bank, settings: rule,
                 avoiding: history.played,
                 excluding: Set(keep.map(\.id)),
+                alongside: keep,
                 rng: &rng)
             game = keep + fresh
             s.questionIDs = game.map(\.id)
@@ -586,15 +587,19 @@ final class AppModel {
         selectAll()
         settings.questionCount = 20
         let demoTeams = ["Quizzly Bears", "Les Quizérables", "Trivia Newton-John", "The Know-It-Ales"]
-        demoPanel = ["scores", "saved", "room"].contains(name) ? name : nil
-        if ["scores", "host", "room", "teams", "answer", "end", "tiebreaker"].contains(name) {
+        demoPanel = ["scores", "saved", "room", "teams"].contains(name) ? name : nil
+        if ["splash", "scores", "host", "room", "teams", "answer", "end", "tiebreaker"].contains(name) {
             roster = demoTeams.map { Team(name: $0) }
         }
         if name == "teams" || name == "setup" || name == "saved" {
             if name == "saved" {
                 roster = demoTeams.map { Team(name: $0) }
                 startGame(); startMatch()
-                for _ in 0..<11 { reveal(); toggleAward(teams[index % teams.count].id); next() }
+                for i in 0..<11 {
+                    reveal()
+                    for (j, t) in teams.enumerated() where j <= (i * 5) % 4 { toggleAward(t.id) }
+                    next()
+                }
                 renameCurrent("Tuesday league at the Brew Pub, week 3")
                 pauseAndSave()
             }
@@ -619,9 +624,9 @@ final class AppModel {
             if name == "room" { session?.revealed = false; startTimer() }
         case "scores":
             startMatch()
-            for i in 0..<8 {
+            for i in 0..<9 {
                 reveal()
-                for (j, t) in teams.enumerated() where (i + j) % 2 == 0 { toggleAward(t.id) }
+                for (j, t) in teams.enumerated() where j <= (i * 3) % 4 { toggleAward(t.id) }
                 next()
             }
         case "tiebreaker":
