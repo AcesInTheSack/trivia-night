@@ -40,6 +40,8 @@ final class AppModel {
     var showScoresOnTV = false
     /// Offered on launch when a game was left mid-way.
     var resumeOffer: GameSession?
+    /// CI screenshots only: a sheet or view to open on launch ("scores", "saved", "room").
+    var demoPanel: String?
 
     private var usedLastGame: Set<String> = []
     /// Bumped when history changes so views showing counts refresh.
@@ -584,7 +586,8 @@ final class AppModel {
         selectAll()
         settings.questionCount = 20
         let demoTeams = ["Quizzly Bears", "Les Quizérables", "Trivia Newton-John", "The Know-It-Ales"]
-        if ["scores", "host", "teams", "answer", "end", "tiebreaker"].contains(name) {
+        demoPanel = ["scores", "saved", "room"].contains(name) ? name : nil
+        if ["scores", "host", "room", "teams", "answer", "end", "tiebreaker"].contains(name) {
             roster = demoTeams.map { Team(name: $0) }
         }
         if name == "teams" || name == "setup" || name == "saved" {
@@ -603,7 +606,7 @@ final class AppModel {
         case "splash": break
         case "game": startMatch()
         case "timeup": startMatch(); timerStartedAt = now().addingTimeInterval(-Double(timerSeconds) - 0.5)
-        case "answer", "host":
+        case "answer", "host", "room":
             startMatch()
             for i in 0..<6 {
                 reveal()
@@ -613,6 +616,7 @@ final class AppModel {
             reveal()
             toggleAward(teams[0].id)
             if name == "host" { externalDisplayConnected = true }
+            if name == "room" { session?.revealed = false; startTimer() }
         case "scores":
             startMatch()
             for i in 0..<8 {
@@ -620,7 +624,6 @@ final class AppModel {
                 for (j, t) in teams.enumerated() where (i + j) % 2 == 0 { toggleAward(t.id) }
                 next()
             }
-            showScoresOnTV = true
         case "tiebreaker":
             settings.questionCount = 2
             startGame(); startMatch()

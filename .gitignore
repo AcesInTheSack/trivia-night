@@ -12,3 +12,4 @@ fastlane/README.md
 .DS_Store
 xcuserdata/
 screenshots/
+__pycache__/

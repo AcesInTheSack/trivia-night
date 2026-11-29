@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, v2]
   pull_request:
   workflow_dispatch:
 
@@ -69,7 +69,7 @@ jobs:
 
       - name: Screenshots (iPhone + iPad)
         continue-on-error: true
-        timeout-minutes: 30
+        timeout-minutes: 45
         run: |
           # perl-based timeout, since macOS has no `timeout` command
           t() { local s=$1; shift; perl -e 'alarm shift; exec @ARGV' "$s" "$@"; }
@@ -85,7 +85,7 @@ jobs:
             sleep 45   # let the big simulators finish settling after first boot
             t 30 xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 --wifiBars 3 || true
             t 120 xcrun simctl install "$UDID" "$APP" || { echo "install failed"; continue; }
-            for screen in setup splash game answer end; do
+            for screen in setup teams saved splash game timeup answer host room scores tiebreaker end; do
               t 20 xcrun simctl terminate "$UDID" com.acesinthesack.trivianight 2>/dev/null || true
               ok=0
               for attempt in 1 2 3; do
@@ -100,7 +100,7 @@ jobs:
           ls -la screenshots
 
       - name: Publish screenshots to the screenshots branch
-        if: github.event_name != 'pull_request'
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         continue-on-error: true
         run: |
           [ -n "$(ls screenshots 2>/dev/null)" ] || exit 0
