@@ -1,0 +1,1361 @@
+{
+ "version": 1,
+ "questions": [
+  {
+   "id": "ta1791e5a4608",
+   "q": "In what year did the Titanic sink?",
+   "a": 1912,
+   "display": "1912"
+  },
+  {
+   "id": "t3d5763dcb9f5",
+   "q": "In what year did humans first land on the Moon?",
+   "a": 1969,
+   "display": "1969"
+  },
+  {
+   "id": "tf3b8991ba591",
+   "q": "In what year did the Berlin Wall fall?",
+   "a": 1989,
+   "display": "1989"
+  },
+  {
+   "id": "t1461592d47bb",
+   "q": "In what year did Christopher Columbus first reach the Americas?",
+   "a": 1492,
+   "display": "1492"
+  },
+  {
+   "id": "t6420636afe78",
+   "q": "In what year was the U.S. Declaration of Independence adopted?",
+   "a": 1776,
+   "display": "1776"
+  },
+  {
+   "id": "tcaf7a7a7152c",
+   "q": "In what year did World War I begin?",
+   "a": 1914,
+   "display": "1914"
+  },
+  {
+   "id": "tc6228cf64ddd",
+   "q": "In what year did World War II end?",
+   "a": 1945,
+   "display": "1945"
+  },
+  {
+   "id": "t1778837d2869",
+   "q": "In what year did the Wright brothers make their first powered flight?",
+   "a": 1903,
+   "display": "1903"
+  },
+  {
+   "id": "t742f615b4727",
+   "q": "In what year was the Magna Carta sealed?",
+   "a": 1215,
+   "display": "1215"
+  },
+  {
+   "id": "t9401b295b9cc",
+   "q": "In what year was the Battle of Hastings fought?",
+   "a": 1066,
+   "display": "1066"
+  },
+  {
+   "id": "te878691f7962",
+   "q": "In what year did the Golden Gate Bridge open?",
+   "a": 1937,
+   "display": "1937"
+  },
+  {
+   "id": "t58277320318c",
+   "q": "In what year did the Eiffel Tower open?",
+   "a": 1889,
+   "display": "1889"
+  },
+  {
+   "id": "ta35c02b5bcde",
+   "q": "In what year was the first iPhone released?",
+   "a": 2007,
+   "display": "2007"
+  },
+  {
+   "id": "taf0129738e8c",
+   "q": "In what year did the Soviet Union dissolve?",
+   "a": 1991,
+   "display": "1991"
+  },
+  {
+   "id": "t7188ce3df3a2",
+   "q": "In what year did the stock market crash that started the Great Depression?",
+   "a": 1929,
+   "display": "1929"
+  },
+  {
+   "id": "t9b7cb60ecf5f",
+   "q": "In what year was the U.S. Constitution signed?",
+   "a": 1787,
+   "display": "1787"
+  },
+  {
+   "id": "te994dc9f8b7c",
+   "q": "In what year did the American Civil War end?",
+   "a": 1865,
+   "display": "1865"
+  },
+  {
+   "id": "t5bd56f0cba51",
+   "q": "In what year did the Chernobyl nuclear disaster happen?",
+   "a": 1986,
+   "display": "1986"
+  },
+  {
+   "id": "t03dde7fa93b7",
+   "q": "In what year did Elvis Presley die?",
+   "a": 1977,
+   "display": "1977"
+  },
+  {
+   "id": "te4dc4d349785",
+   "q": "In what year did The Beatles first appear on The Ed Sullivan Show?",
+   "a": 1964,
+   "display": "1964"
+  },
+  {
+   "id": "t7265c1e51fae",
+   "q": "In what year was the first Super Bowl played?",
+   "a": 1967,
+   "display": "1967"
+  },
+  {
+   "id": "t93d2fdcd76e2",
+   "q": "In what year was the Statue of Liberty dedicated?",
+   "a": 1886,
+   "display": "1886"
+  },
+  {
+   "id": "t319a3c476627",
+   "q": "In what year did Hawaii become a U.S. state?",
+   "a": 1959,
+   "display": "1959"
+  },
+  {
+   "id": "tf49296026ab4",
+   "q": "In what year did Mount St. Helens have its big eruption?",
+   "a": 1980,
+   "display": "1980"
+  },
+  {
+   "id": "t2041bf1be378",
+   "q": "In what year did Oregon become a state?",
+   "a": 1859,
+   "display": "1859"
+  },
+  {
+   "id": "t203f5c199862",
+   "q": "In what year did William Shakespeare die?",
+   "a": 1616,
+   "display": "1616"
+  },
+  {
+   "id": "tbb423dfa7d4b",
+   "q": "In what year did the Boston Tea Party happen?",
+   "a": 1773,
+   "display": "1773"
+  },
+  {
+   "id": "t4aeb1000dd2e",
+   "q": "In what year did Disneyland open?",
+   "a": 1955,
+   "display": "1955"
+  },
+  {
+   "id": "t3cc7d7088312",
+   "q": "In what year did the Louisiana Purchase take place?",
+   "a": 1803,
+   "display": "1803"
+  },
+  {
+   "id": "t359075d05176",
+   "q": "In what year did Lewis and Clark reach the Pacific Ocean?",
+   "a": 1805,
+   "display": "1805"
+  },
+  {
+   "id": "tb75e28cc9dbc",
+   "q": "In what year was Pearl Harbor attacked?",
+   "a": 1941,
+   "display": "1941"
+  },
+  {
+   "id": "tb96be8f10334",
+   "q": "In what year did Apple release the first Macintosh?",
+   "a": 1984,
+   "display": "1984"
+  },
+  {
+   "id": "t9498648d0049",
+   "q": "In what year did the Panama Canal open?",
+   "a": 1914,
+   "display": "1914"
+  },
+  {
+   "id": "tb4567e8f1a2f",
+   "q": "In what year did Martin Luther King Jr. give his \"I Have a Dream\" speech?",
+   "a": 1963,
+   "display": "1963"
+  },
+  {
+   "id": "t898862b36e88",
+   "q": "In what year was the Bastille stormed, starting the French Revolution?",
+   "a": 1789,
+   "display": "1789"
+  },
+  {
+   "id": "t3fcd11331d54",
+   "q": "In what year did Queen Victoria take the throne?",
+   "a": 1837,
+   "display": "1837"
+  },
+  {
+   "id": "t09ad959821a0",
+   "q": "In what year was the first Space Shuttle launched?",
+   "a": 1981,
+   "display": "1981"
+  },
+  {
+   "id": "t7641d2b766ea",
+   "q": "In what year was Facebook launched?",
+   "a": 2004,
+   "display": "2004"
+  },
+  {
+   "id": "t72dd72c455b7",
+   "q": "In what year was YouTube founded?",
+   "a": 2005,
+   "display": "2005"
+  },
+  {
+   "id": "tf9544ce5cfea",
+   "q": "In what year was Google founded?",
+   "a": 1998,
+   "display": "1998"
+  },
+  {
+   "id": "tc05ed5cad94f",
+   "q": "In what year was gold found at Sutter's Mill, starting the California Gold Rush?",
+   "a": 1848,
+   "display": "1848"
+  },
+  {
+   "id": "t3158615403e5",
+   "q": "In what year was the 19th Amendment, giving women the vote nationwide, ratified?",
+   "a": 1920,
+   "display": "1920"
+  },
+  {
+   "id": "te2aee1ec2d99",
+   "q": "In what year was Napoleon defeated at Waterloo?",
+   "a": 1815,
+   "display": "1815"
+  },
+  {
+   "id": "t96af41a9c65e",
+   "q": "In what year were the first modern Olympic Games held?",
+   "a": 1896,
+   "display": "1896"
+  },
+  {
+   "id": "t90995dbe1a3e",
+   "q": "In what year did the Brooklyn Bridge open?",
+   "a": 1883,
+   "display": "1883"
+  },
+  {
+   "id": "t3aaf64b740fa",
+   "q": "In what year did the Spanish Armada sail against England?",
+   "a": 1588,
+   "display": "1588"
+  },
+  {
+   "id": "t037fa641ec58",
+   "q": "In what year did the Mayflower reach Plymouth?",
+   "a": 1620,
+   "display": "1620"
+  },
+  {
+   "id": "tcc7f0ce9beeb",
+   "q": "In what year was the Great Fire of London?",
+   "a": 1666,
+   "display": "1666"
+  },
+  {
+   "id": "tb77221e97095",
+   "q": "In what year was the U.S. transcontinental railroad completed?",
+   "a": 1869,
+   "display": "1869"
+  },
+  {
+   "id": "tac686e51d19b",
+   "q": "In what year did the Empire State Building open?",
+   "a": 1931,
+   "display": "1931"
+  },
+  {
+   "id": "t9aa6c5aceaea",
+   "q": "In what year did Nelson Mandela become president of South Africa?",
+   "a": 1994,
+   "display": "1994"
+  },
+  {
+   "id": "t7ddb48e48435",
+   "q": "In what year was \"Toy Story,\" the first fully computer-animated feature film, released?",
+   "a": 1995,
+   "display": "1995"
+  },
+  {
+   "id": "t4ee17e18620f",
+   "q": "In what year did euro coins and banknotes go into circulation?",
+   "a": 2002,
+   "display": "2002"
+  },
+  {
+   "id": "te928663923c5",
+   "q": "In what year was Sputnik 1 launched?",
+   "a": 1957,
+   "display": "1957"
+  },
+  {
+   "id": "t650b5bb55501",
+   "q": "In what year did Mount Vesuvius bury Pompeii?",
+   "a": 79,
+   "display": "AD 79"
+  },
+  {
+   "id": "t1dd12e5fb5d5",
+   "q": "In what year did the RMS Lusitania sink?",
+   "a": 1915,
+   "display": "1915"
+  },
+  {
+   "id": "tfc5cd46bbbba",
+   "q": "In what year was the first Harry Potter book published?",
+   "a": 1997,
+   "display": "1997"
+  },
+  {
+   "id": "t6e5e1b757957",
+   "q": "In what year did Michael Jackson release the album \"Thriller\"?",
+   "a": 1982,
+   "display": "1982"
+  },
+  {
+   "id": "td6a32904a14f",
+   "q": "In what year did Prohibition end in the U.S.?",
+   "a": 1933,
+   "display": "1933"
+  },
+  {
+   "id": "t1c33ccbcee0c",
+   "q": "In what year did Apollo 13 launch?",
+   "a": 1970,
+   "display": "1970"
+  },
+  {
+   "id": "t095e20048931",
+   "q": "In what year did the Sydney Opera House open?",
+   "a": 1973,
+   "display": "1973"
+  },
+  {
+   "id": "ta9215bbe71bc",
+   "q": "In what year did Ford start selling the Model T?",
+   "a": 1908,
+   "display": "1908"
+  },
+  {
+   "id": "t670e4a9a8444",
+   "q": "In what year did Charles Lindbergh fly solo across the Atlantic?",
+   "a": 1927,
+   "display": "1927"
+  },
+  {
+   "id": "tcd6b0fbc3fc3",
+   "q": "In what year did the Cuban Missile Crisis happen?",
+   "a": 1962,
+   "display": "1962"
+  },
+  {
+   "id": "t8acc76104028",
+   "q": "In what year did Rosa Parks refuse to give up her bus seat in Montgomery?",
+   "a": 1955,
+   "display": "1955"
+  },
+  {
+   "id": "t834a36b86553",
+   "q": "In what year did the NES (Nintendo Entertainment System) launch in North America?",
+   "a": 1985,
+   "display": "1985"
+  },
+  {
+   "id": "t2a063c82979c",
+   "q": "In what year was Microsoft founded?",
+   "a": 1975,
+   "display": "1975"
+  },
+  {
+   "id": "tf30df2444c8f",
+   "q": "In what year was Amazon founded?",
+   "a": 1994,
+   "display": "1994"
+  },
+  {
+   "id": "t7119c1ad97d7",
+   "q": "In what year did Edmund Hillary and Tenzing Norgay first summit Mount Everest?",
+   "a": 1953,
+   "display": "1953"
+  },
+  {
+   "id": "t5ac5ebe1791c",
+   "q": "In what year did Roger Bannister run the first sub-four-minute mile?",
+   "a": 1954,
+   "display": "1954"
+  },
+  {
+   "id": "t7aceda77b58b",
+   "q": "In what year did Jackie Robinson play his first Major League Baseball game?",
+   "a": 1947,
+   "display": "1947"
+  },
+  {
+   "id": "te09e03d87546",
+   "q": "In what year did Seattle's Space Needle open?",
+   "a": 1962,
+   "display": "1962"
+  },
+  {
+   "id": "ta10dfec3a970",
+   "q": "In what year did Crater Lake become a national park?",
+   "a": 1902,
+   "display": "1902"
+  },
+  {
+   "id": "tf19038751140",
+   "q": "In what year did Yellowstone become the first national park?",
+   "a": 1872,
+   "display": "1872"
+  },
+  {
+   "id": "t60a53a21faf4",
+   "q": "In what year did Twitter launch?",
+   "a": 2006,
+   "display": "2006"
+  },
+  {
+   "id": "t26263a620e30",
+   "q": "In what year did Wikipedia launch?",
+   "a": 2001,
+   "display": "2001"
+  },
+  {
+   "id": "t5c86a5795ce8",
+   "q": "In what year was the first \"Jurassic Park\" movie released?",
+   "a": 1993,
+   "display": "1993"
+  },
+  {
+   "id": "te59a6f5721d4",
+   "q": "In what year was the movie \"The Wizard of Oz\" released?",
+   "a": 1939,
+   "display": "1939"
+  },
+  {
+   "id": "tf362383357af",
+   "q": "In what year did MTV go on the air?",
+   "a": 1981,
+   "display": "1981"
+  },
+  {
+   "id": "t3fa1db1810bd",
+   "q": "In what year was the first Academy Awards ceremony held?",
+   "a": 1929,
+   "display": "1929"
+  },
+  {
+   "id": "t60adac91d3d0",
+   "q": "In what year was Coca-Cola first sold?",
+   "a": 1886,
+   "display": "1886"
+  },
+  {
+   "id": "t56e1b903fa09",
+   "q": "In what year was the Great Chicago Fire?",
+   "a": 1871,
+   "display": "1871"
+  },
+  {
+   "id": "ted6ed800f72c",
+   "q": "In what year was the great San Francisco earthquake?",
+   "a": 1906,
+   "display": "1906"
+  },
+  {
+   "id": "t742a716b7fb1",
+   "q": "In what year was the Rosetta Stone found?",
+   "a": 1799,
+   "display": "1799"
+  },
+  {
+   "id": "td7e3cffc739f",
+   "q": "In what year was Tutankhamun's tomb discovered?",
+   "a": 1922,
+   "display": "1922"
+  },
+  {
+   "id": "t55c29b187950",
+   "q": "In what year did Alexander Fleming discover penicillin?",
+   "a": 1928,
+   "display": "1928"
+  },
+  {
+   "id": "tc18d45139958",
+   "q": "In what year did Charles Darwin publish \"On the Origin of Species\"?",
+   "a": 1859,
+   "display": "1859"
+  },
+  {
+   "id": "te3a4304e3da4",
+   "q": "In what year did Albert Einstein publish his theory of special relativity?",
+   "a": 1905,
+   "display": "1905"
+  },
+  {
+   "id": "t1bee196c667f",
+   "q": "In what year did Alexander Graham Bell patent the telephone?",
+   "a": 1876,
+   "display": "1876"
+  },
+  {
+   "id": "t8f46f0b3a532",
+   "q": "In what year did the U.S. buy Alaska from Russia?",
+   "a": 1867,
+   "display": "1867"
+  },
+  {
+   "id": "tf38d97f0251b",
+   "q": "In what year was the Korean War armistice signed?",
+   "a": 1953,
+   "display": "1953"
+  },
+  {
+   "id": "tf86c464d4a76",
+   "q": "In what year did Saigon fall, ending the Vietnam War?",
+   "a": 1975,
+   "display": "1975"
+  },
+  {
+   "id": "t774c4ea11843",
+   "q": "In what year was the Hubble Space Telescope launched?",
+   "a": 1990,
+   "display": "1990"
+  },
+  {
+   "id": "tf5c13554132c",
+   "q": "In what year did the first crew move into the International Space Station?",
+   "a": 2000,
+   "display": "2000"
+  },
+  {
+   "id": "t6245190bab31",
+   "q": "In what year was the first email sent between two computers on a network?",
+   "a": 1971,
+   "display": "1971"
+  },
+  {
+   "id": "t9269fc41e130",
+   "q": "How many keys are on a standard piano?",
+   "a": 88,
+   "display": "88 keys"
+  },
+  {
+   "id": "te6263af45b49",
+   "q": "How many black keys are on a standard piano?",
+   "a": 36,
+   "display": "36 black keys"
+  },
+  {
+   "id": "te4275cf1a048",
+   "q": "How many bones are in the adult human body?",
+   "a": 206,
+   "display": "206 bones"
+  },
+  {
+   "id": "t7829d4445d30",
+   "q": "How many squares are on a chessboard?",
+   "a": 64,
+   "display": "64 squares"
+  },
+  {
+   "id": "td12541da833d",
+   "q": "How many cards are in a standard deck, not counting jokers?",
+   "a": 52,
+   "display": "52 cards"
+  },
+  {
+   "id": "te238d3a6e9e4",
+   "q": "How many stars and stripes are on the U.S. flag, added together?",
+   "a": 63,
+   "display": "63 (50 stars + 13 stripes)"
+  },
+  {
+   "id": "t330fb5129a10",
+   "q": "How many amendments does the U.S. Constitution have?",
+   "a": 27,
+   "display": "27 amendments"
+  },
+  {
+   "id": "td73407613f7c",
+   "q": "How many teeth does an adult human have, wisdom teeth included?",
+   "a": 32,
+   "display": "32 teeth"
+  },
+  {
+   "id": "t0e6d84e1d5d9",
+   "q": "How many players are on the field in total during an American football play?",
+   "a": 22,
+   "display": "22 players"
+  },
+  {
+   "id": "tebd861e70e2f",
+   "q": "How many minutes are in a day?",
+   "a": 1440,
+   "display": "1,440 minutes"
+  },
+  {
+   "id": "tf26063bff24e",
+   "q": "How many seconds are in an hour?",
+   "a": 3600,
+   "display": "3,600 seconds"
+  },
+  {
+   "id": "tb72ac0c2d036",
+   "q": "How many seconds are in a day?",
+   "a": 86400,
+   "display": "86,400 seconds"
+  },
+  {
+   "id": "t2e09a824a78b",
+   "q": "How many hours are in a non-leap year?",
+   "a": 8760,
+   "display": "8,760 hours"
+  },
+  {
+   "id": "t2a2fa1564787",
+   "q": "How many feet are in a mile?",
+   "a": 5280,
+   "display": "5,280 feet"
+  },
+  {
+   "id": "t4ee4db755622",
+   "q": "How many yards long is an American football field, end zones included?",
+   "a": 120,
+   "display": "120 yards"
+  },
+  {
+   "id": "te6cf5e10c799",
+   "q": "How many dots are on a standard six-sided die, all faces added together?",
+   "a": 21,
+   "display": "21 dots"
+  },
+  {
+   "id": "ta23ddb620f47",
+   "q": "What is a perfect score in ten-pin bowling?",
+   "a": 300,
+   "display": "300"
+  },
+  {
+   "id": "t6d0d8857563d",
+   "q": "How many colored squares are on the outside of a standard 3x3 Rubik's Cube?",
+   "a": 54,
+   "display": "54 squares"
+  },
+  {
+   "id": "tf7cd023040c3",
+   "q": "How many pieces does each player start with in chess?",
+   "a": 16,
+   "display": "16 pieces"
+  },
+  {
+   "id": "t10b011ab1fab",
+   "q": "How many tiles are in a standard English Scrabble set?",
+   "a": 100,
+   "display": "100 tiles"
+  },
+  {
+   "id": "t0dedbcdee848",
+   "q": "How many squares are on a Scrabble board?",
+   "a": 225,
+   "display": "225 squares"
+  },
+  {
+   "id": "t598c93daa428",
+   "q": "How many letters are in the Hawaiian alphabet?",
+   "a": 13,
+   "display": "13 letters"
+  },
+  {
+   "id": "t68b865d1d022",
+   "q": "How many hearts does an octopus have?",
+   "a": 3,
+   "display": "3 hearts"
+  },
+  {
+   "id": "t07ee20db0793",
+   "q": "How many strings does a concert pedal harp have?",
+   "a": 47,
+   "display": "47 strings"
+  },
+  {
+   "id": "tef57fdba09b0",
+   "q": "How many episodes of \"Friends\" were made?",
+   "a": 236,
+   "display": "236 episodes"
+  },
+  {
+   "id": "t281ae9cc9ef5",
+   "q": "How many episodes of \"Seinfeld\" were made?",
+   "a": 180,
+   "display": "180 episodes"
+  },
+  {
+   "id": "t426731d83678",
+   "q": "How many episodes of the U.S. version of \"The Office\" were made?",
+   "a": 201,
+   "display": "201 episodes"
+  },
+  {
+   "id": "t9dd656ebddfa",
+   "q": "How many degrees do the interior angles of a hexagon add up to?",
+   "a": 720,
+   "display": "720 degrees"
+  },
+  {
+   "id": "te530f691ad9f",
+   "q": "At what temperature in degrees Fahrenheit does water boil at sea level?",
+   "a": 212,
+   "display": "212 °F"
+  },
+  {
+   "id": "ted7cc3915583",
+   "q": "At what temperature are Celsius and Fahrenheit the same?",
+   "a": -40,
+   "display": "−40 degrees"
+  },
+  {
+   "id": "t7ba74be12599",
+   "q": "What is normal human body temperature in degrees Fahrenheit?",
+   "a": 98.6,
+   "display": "98.6 °F"
+  },
+  {
+   "id": "t4654b66a2fa1",
+   "q": "How many elements are on the periodic table?",
+   "a": 118,
+   "display": "118 elements"
+  },
+  {
+   "id": "t4057f7124aa4",
+   "q": "What is the atomic number of gold?",
+   "a": 79,
+   "display": "79"
+  },
+  {
+   "id": "t777dc5292fa3",
+   "q": "How many chromosomes do humans normally have?",
+   "a": 46,
+   "display": "46 chromosomes"
+  },
+  {
+   "id": "t2248d2172a14",
+   "q": "How many bones are in one human hand, wrist included?",
+   "a": 27,
+   "display": "27 bones"
+  },
+  {
+   "id": "tc630daff2f81",
+   "q": "How fast does light travel, in miles per second?",
+   "a": 186282,
+   "display": "About 186,000 miles per second"
+  },
+  {
+   "id": "tc612c82205fa",
+   "q": "On average, how many miles is the Moon from Earth?",
+   "a": 238855,
+   "display": "About 239,000 miles"
+  },
+  {
+   "id": "t0365f496ccea",
+   "q": "How many Earth days does it take Mars to orbit the Sun?",
+   "a": 687,
+   "display": "687 days"
+  },
+  {
+   "id": "t2684c66eb5f0",
+   "q": "How many miles long is a marathon?",
+   "a": 26.2,
+   "display": "26.2 miles"
+  },
+  {
+   "id": "tff2abbdda673",
+   "q": "How tall is Mount Everest, in feet?",
+   "a": 29032,
+   "display": "29,032 feet"
+  },
+  {
+   "id": "t01c829ec85b1",
+   "q": "How tall is the Statue of Liberty, base to torch, not counting the pedestal, in feet?",
+   "a": 151,
+   "display": "151 feet"
+  },
+  {
+   "id": "te40de321ac9a",
+   "q": "How many meters long is an Olympic swimming pool?",
+   "a": 50,
+   "display": "50 meters"
+  },
+  {
+   "id": "t4baedcf4b304",
+   "q": "How many feet apart are the bases in Major League Baseball?",
+   "a": 90,
+   "display": "90 feet"
+  },
+  {
+   "id": "ta607463b770d",
+   "q": "How high is a regulation basketball rim, in feet?",
+   "a": 10,
+   "display": "10 feet"
+  },
+  {
+   "id": "t1c922576f6cd",
+   "q": "How many minutes long is a regulation NBA game?",
+   "a": 48,
+   "display": "48 minutes"
+  },
+  {
+   "id": "tc457047ff039",
+   "q": "How many minutes long is a regulation soccer match, not counting stoppage time?",
+   "a": 90,
+   "display": "90 minutes"
+  },
+  {
+   "id": "t9c3141622517",
+   "q": "How far is the pitcher's rubber from home plate in Major League Baseball, in feet?",
+   "a": 60.5,
+   "display": "60 feet, 6 inches"
+  },
+  {
+   "id": "t47ddad1a5a79",
+   "q": "How many players does an ice hockey team have on the ice at once, goalie included?",
+   "a": 6,
+   "display": "6 players"
+  },
+  {
+   "id": "t9c80a6c08e57",
+   "q": "How many meters is one lap of a standard outdoor running track?",
+   "a": 400,
+   "display": "400 meters"
+  },
+  {
+   "id": "t59aa4e8db7c7",
+   "q": "How many spaces are around the edge of a Monopoly board?",
+   "a": 40,
+   "display": "40 spaces"
+  },
+  {
+   "id": "t5060f2a87775",
+   "q": "How much cash does each player start with in classic U.S. Monopoly, in dollars?",
+   "a": 1500,
+   "display": "$1,500"
+  },
+  {
+   "id": "tb898c109f61a",
+   "q": "How many dominoes are in a standard double-six set?",
+   "a": 28,
+   "display": "28 dominoes"
+  },
+  {
+   "id": "t6380e0031006",
+   "q": "How many balls are on the table at the start of a game of 8-ball, cue ball included?",
+   "a": 16,
+   "display": "16 balls"
+  },
+  {
+   "id": "td1df2c40d1f7",
+   "q": "How many points is a bullseye worth in darts?",
+   "a": 50,
+   "display": "50 points"
+  },
+  {
+   "id": "t9ed65996924d",
+   "q": "How many members does the U.S. Senate have?",
+   "a": 100,
+   "display": "100 senators"
+  },
+  {
+   "id": "t6688ed056ff9",
+   "q": "How many voting members does the U.S. House of Representatives have?",
+   "a": 435,
+   "display": "435 members"
+  },
+  {
+   "id": "tf09fdc9549e7",
+   "q": "How many electoral votes are there in total?",
+   "a": 538,
+   "display": "538 electoral votes"
+  },
+  {
+   "id": "t6b64c77e8fe5",
+   "q": "How many electoral votes does it take to win the presidency?",
+   "a": 270,
+   "display": "270 electoral votes"
+  },
+  {
+   "id": "t8d8c23232fcf",
+   "q": "How many countries border Germany?",
+   "a": 9,
+   "display": "9 countries"
+  },
+  {
+   "id": "t1d967179b0d6",
+   "q": "How many U.S. states border Canada?",
+   "a": 13,
+   "display": "13 states"
+  },
+  {
+   "id": "t8d77b38cf2e0",
+   "q": "How many counties are in Oregon?",
+   "a": 36,
+   "display": "36 counties"
+  },
+  {
+   "id": "tf85e8f5296ec",
+   "q": "How many miles wide is the Strait of Dover, the narrowest part of the English Channel?",
+   "a": 21,
+   "display": "About 21 miles"
+  },
+  {
+   "id": "t350dde168a22",
+   "q": "How many countries are in Africa?",
+   "a": 54,
+   "display": "54 countries"
+  },
+  {
+   "id": "te00ac27edf56",
+   "q": "How many countries are in South America?",
+   "a": 12,
+   "display": "12 countries"
+  },
+  {
+   "id": "tffd7f869280e",
+   "q": "How deep is the deepest point of the ocean, the Challenger Deep, in feet?",
+   "a": 36000,
+   "display": "About 36,000 feet"
+  },
+  {
+   "id": "t0cf46224a494",
+   "q": "How many points does the maple leaf on Canada's flag have?",
+   "a": 11,
+   "display": "11 points"
+  },
+  {
+   "id": "t358113d5c28e",
+   "q": "How many lines are in a sonnet?",
+   "a": 14,
+   "display": "14 lines"
+  },
+  {
+   "id": "te9f1cf7623f3",
+   "q": "How many syllables are in a traditional haiku?",
+   "a": 17,
+   "display": "17 syllables"
+  },
+  {
+   "id": "t91aa16f3ba32",
+   "q": "How many lines are in a villanelle?",
+   "a": 19,
+   "display": "19 lines"
+  },
+  {
+   "id": "t4e47338732f3",
+   "q": "How many symphonies did Beethoven complete?",
+   "a": 9,
+   "display": "9 symphonies"
+  },
+  {
+   "id": "t1bcec8ac9c8a",
+   "q": "How many calories are in one gram of fat?",
+   "a": 9,
+   "display": "9 calories"
+  },
+  {
+   "id": "t59bf3ba6fd50",
+   "q": "How many calories are in one gram of protein?",
+   "a": 4,
+   "display": "4 calories"
+  },
+  {
+   "id": "t8303efafebed",
+   "q": "How many tablespoons are in a cup?",
+   "a": 16,
+   "display": "16 tablespoons"
+  },
+  {
+   "id": "tbf1c009571f4",
+   "q": "How many teaspoons are in a cup?",
+   "a": 48,
+   "display": "48 teaspoons"
+  },
+  {
+   "id": "t90aaad937bca",
+   "q": "How many fluid ounces are in a U.S. gallon?",
+   "a": 128,
+   "display": "128 fluid ounces"
+  },
+  {
+   "id": "ta0d81710ecba",
+   "q": "How many pounds are in a U.S. ton?",
+   "a": 2000,
+   "display": "2,000 pounds"
+  },
+  {
+   "id": "tf7e4b9c7d501",
+   "q": "How many grams are in a pound?",
+   "a": 453.6,
+   "display": "About 454 grams"
+  },
+  {
+   "id": "t17105e870f49",
+   "q": "How many centimeters are in an inch?",
+   "a": 2.54,
+   "display": "2.54 centimeters"
+  },
+  {
+   "id": "t56af19631e94",
+   "q": "How many square feet are in an acre?",
+   "a": 43560,
+   "display": "43,560 square feet"
+  },
+  {
+   "id": "tcb2d2fde0fc0",
+   "q": "How many sheets of paper are in a ream?",
+   "a": 500,
+   "display": "500 sheets"
+  },
+  {
+   "id": "tb186b8357fbf",
+   "q": "How many teeth does an adult dog have?",
+   "a": 42,
+   "display": "42 teeth"
+  },
+  {
+   "id": "t330d6ab2f4d2",
+   "q": "How many teeth does an adult cat have?",
+   "a": 30,
+   "display": "30 teeth"
+  },
+  {
+   "id": "tb96071c2d0bb",
+   "q": "How many months is an African elephant pregnant?",
+   "a": 22,
+   "display": "About 22 months"
+  },
+  {
+   "id": "t7e411d9dc7e0",
+   "q": "How many bones are in a giraffe's neck?",
+   "a": 7,
+   "display": "7 vertebrae"
+  },
+  {
+   "id": "tffdb91329950",
+   "q": "How many pairs of ribs do humans usually have?",
+   "a": 12,
+   "display": "12 pairs"
+  },
+  {
+   "id": "te6ee737b1f1b",
+   "q": "How many bones does a shark have?",
+   "a": 0,
+   "display": "None (a shark's skeleton is cartilage)"
+  },
+  {
+   "id": "tce46a893d2eb",
+   "q": "How many arms does a squid have, tentacles included?",
+   "a": 10,
+   "display": "10"
+  },
+  {
+   "id": "tcb78d7eeb3fb",
+   "q": "How many bytes are in a kilobyte, counting in binary?",
+   "a": 1024,
+   "display": "1,024 bytes"
+  },
+  {
+   "id": "t0811ea891927",
+   "q": "How many characters could an original tweet hold?",
+   "a": 140,
+   "display": "140 characters"
+  },
+  {
+   "id": "tddb5d2c4f18e",
+   "q": "How many flavors is Baskin-Robbins named for?",
+   "a": 31,
+   "display": "31 flavors"
+  },
+  {
+   "id": "t5f7900017029",
+   "q": "How many varieties did Heinz famously advertise?",
+   "a": 57,
+   "display": "57 varieties"
+  },
+  {
+   "id": "t0ab3db9acf6b",
+   "q": "How many herbs and spices are in KFC's Original Recipe?",
+   "a": 11,
+   "display": "11"
+  },
+  {
+   "id": "t40db0feabde5",
+   "q": "How many fluid ounces are in a standard U.S. can of soda?",
+   "a": 12,
+   "display": "12 ounces"
+  },
+  {
+   "id": "t274ba90e09c6",
+   "q": "What proof is a liquor that is 50% alcohol by volume?",
+   "a": 100,
+   "display": "100 proof"
+  },
+  {
+   "id": "tbfd545d34a5e",
+   "q": "How many gallons are in a barrel of oil?",
+   "a": 42,
+   "display": "42 gallons"
+  },
+  {
+   "id": "tde9843b12247",
+   "q": "How many fluid ounces is a standard U.S. shot?",
+   "a": 1.5,
+   "display": "1.5 ounces"
+  },
+  {
+   "id": "t2832aadb3a3c",
+   "q": "What internal temperature, in °F, does the USDA say makes chicken safe to eat?",
+   "a": 165,
+   "display": "165 °F"
+  },
+  {
+   "id": "t50c1e3626dc0",
+   "q": "What do the numbers 1 through 100 add up to?",
+   "a": 5050,
+   "display": "5,050"
+  },
+  {
+   "id": "tb399ec3edbdd",
+   "q": "How many prime numbers are there between 1 and 100?",
+   "a": 25,
+   "display": "25 primes"
+  },
+  {
+   "id": "td4cc48a5f564",
+   "q": "What is the highest number on a roulette wheel?",
+   "a": 36,
+   "display": "36"
+  },
+  {
+   "id": "tb59b10ff15e4",
+   "q": "How many floors does the Empire State Building have?",
+   "a": 102,
+   "display": "102 floors"
+  },
+  {
+   "id": "t289117450c90",
+   "q": "How tall is the Washington Monument, in feet?",
+   "a": 555,
+   "display": "555 feet"
+  },
+  {
+   "id": "tf97ea21d18aa",
+   "q": "How tall is Seattle's Space Needle, in feet?",
+   "a": 605,
+   "display": "605 feet"
+  },
+  {
+   "id": "t251da7c2339b",
+   "q": "How tall is Multnomah Falls, top to bottom, in feet?",
+   "a": 620,
+   "display": "620 feet"
+  },
+  {
+   "id": "teee106c16294",
+   "q": "How deep is Crater Lake at its deepest point, in feet?",
+   "a": 1943,
+   "display": "1,943 feet"
+  },
+  {
+   "id": "t0cb25820f9a6",
+   "q": "How many miles long is Oregon's coastline?",
+   "a": 363,
+   "display": "363 miles"
+  },
+  {
+   "id": "tc335d078fd4b",
+   "q": "How many years did the Hundred Years' War actually last?",
+   "a": 116,
+   "display": "116 years"
+  },
+  {
+   "id": "ta61e19e9b0a5",
+   "q": "How many years did Queen Elizabeth II reign?",
+   "a": 70,
+   "display": "70 years"
+  },
+  {
+   "id": "td66c50878485",
+   "q": "How old was Mozart when he died?",
+   "a": 35,
+   "display": "35"
+  },
+  {
+   "id": "tb00826648128",
+   "q": "How many people have walked on the Moon?",
+   "a": 12,
+   "display": "12 people"
+  },
+  {
+   "id": "te41b223f186f",
+   "q": "How many people signed the Declaration of Independence?",
+   "a": 56,
+   "display": "56 signers"
+  },
+  {
+   "id": "t98bdc9ddeeac",
+   "q": "How many miles across is Earth at the equator?",
+   "a": 7926,
+   "display": "About 7,900 miles"
+  },
+  {
+   "id": "t4eee03b1740a",
+   "q": "How many degrees is Earth's axis tilted?",
+   "a": 23.4,
+   "display": "About 23.4 degrees"
+  },
+  {
+   "id": "tdffcecfb996d",
+   "q": "How many minutes does sunlight take to reach Earth?",
+   "a": 8.3,
+   "display": "About 8 minutes, 20 seconds"
+  },
+  {
+   "id": "tc1ddee5148e3",
+   "q": "How many hours long is a day on Mars?",
+   "a": 24.6,
+   "display": "About 24 hours, 37 minutes"
+  },
+  {
+   "id": "t4e17e1c0d107",
+   "q": "How fast does Earth's surface spin at the equator, in miles per hour?",
+   "a": 1040,
+   "display": "About 1,040 mph"
+  },
+  {
+   "id": "t0a6383653f74",
+   "q": "How many miles long is a lap of the Indianapolis Motor Speedway?",
+   "a": 2.5,
+   "display": "2.5 miles"
+  },
+  {
+   "id": "t0fa476405620",
+   "q": "How many laps are in the Indianapolis 500?",
+   "a": 200,
+   "display": "200 laps"
+  },
+  {
+   "id": "t5164b308c659",
+   "q": "How many players does a rugby union team have on the field?",
+   "a": 15,
+   "display": "15 players"
+  },
+  {
+   "id": "t92baa3884076",
+   "q": "How many points do you need to win a game of table tennis?",
+   "a": 11,
+   "display": "11 points"
+  },
+  {
+   "id": "t304a332e10cd",
+   "q": "How many stitches are on an official Major League baseball?",
+   "a": 108,
+   "display": "108 stitches"
+  },
+  {
+   "id": "td50712193d79",
+   "q": "How many events are in a decathlon?",
+   "a": 10,
+   "display": "10 events"
+  },
+  {
+   "id": "tdef3466b1c5a",
+   "q": "How many letters are in the Greek alphabet?",
+   "a": 24,
+   "display": "24 letters"
+  },
+  {
+   "id": "t204789091e17",
+   "q": "How many letters are in the Russian alphabet?",
+   "a": 33,
+   "display": "33 letters"
+  },
+  {
+   "id": "t6426728b7472",
+   "q": "How many different words does Dr. Seuss use in \"Green Eggs and Ham\"?",
+   "a": 50,
+   "display": "50 words"
+  },
+  {
+   "id": "tcd2e3c2d49c5",
+   "q": "How many miles long is the original Route 66?",
+   "a": 2448,
+   "display": "About 2,400 miles"
+  },
+  {
+   "id": "t58e5b639ce07",
+   "q": "How many violin concertos make up Vivaldi's \"The Four Seasons\"?",
+   "a": 4,
+   "display": "4 concertos"
+  },
+  {
+   "id": "tba598ece3d31",
+   "q": "How many eyes do most spiders have?",
+   "a": 8,
+   "display": "8 eyes"
+  },
+  {
+   "id": "t504932042fb4",
+   "q": "How many years is a golden anniversary?",
+   "a": 50,
+   "display": "50 years"
+  },
+  {
+   "id": "tda0b6cbeeb74",
+   "q": "How many items are in a baker's dozen?",
+   "a": 13,
+   "display": "13"
+  },
+  {
+   "id": "ta0e338df9805",
+   "q": "How many pints are in a gallon?",
+   "a": 8,
+   "display": "8 pints"
+  }
+ ]
+}

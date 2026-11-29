@@ -6,6 +6,17 @@ struct Question: Identifiable, Hashable {
     let difficulty: Int     // 1...10
     let text: String
     let answer: String
+
+    /// Points a team earns for getting it right: the question's difficulty.
+    var points: Int { difficulty }
+}
+
+/// A "closest number wins" question, used only to break a tie for first place.
+struct Tiebreaker: Identifiable, Hashable {
+    let id: String
+    let text: String
+    let answer: Double
+    let display: String     // how the answer reads on screen, e.g. "88 keys"
 }
 
 struct Category: Identifiable, Hashable {
@@ -17,9 +28,17 @@ struct Category: Identifiable, Hashable {
 
 struct QuestionBank {
     let categories: [Category]
+    let tiebreakers: [Tiebreaker]
+    private let byID: [String: Question]
+    private let tiebreakerByID: [String: Tiebreaker]
 
-    init(categories: [Category]) {
+    init(categories: [Category], tiebreakers: [Tiebreaker] = []) {
         self.categories = categories
+        self.tiebreakers = tiebreakers
+        var map: [String: Question] = [:]
+        for cat in categories { for q in cat.questions { map[q.id] = q } }
+        byID = map
+        tiebreakerByID = Dictionary(tiebreakers.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
     }
 
     private struct File: Decodable {
@@ -28,9 +47,14 @@ struct QuestionBank {
         let categories: [Cat]
     }
 
-    init(data: Data) throws {
+    private struct TiebreakerFile: Decodable {
+        struct T: Decodable { let id: String; let q: String; let a: Double; let display: String }
+        let questions: [T]
+    }
+
+    init(data: Data, tiebreakerData: Data? = nil) throws {
         let file = try JSONDecoder().decode(File.self, from: data)
-        categories = file.categories.map { cat in
+        let cats = file.categories.map { cat in
             Category(
                 name: cat.name,
                 icon: cat.icon,
@@ -39,35 +63,72 @@ struct QuestionBank {
                 }
             )
         }
+        var ties: [Tiebreaker] = []
+        if let tiebreakerData, let tf = try? JSONDecoder().decode(TiebreakerFile.self, from: tiebreakerData) {
+            ties = tf.questions.map { Tiebreaker(id: $0.id, text: $0.q, answer: $0.a, display: $0.display) }
+        }
+        self.init(categories: cats, tiebreakers: ties)
     }
 
     static func loadBundled(_ bundle: Bundle = .main) -> QuestionBank {
         guard let url = bundle.url(forResource: "questions", withExtension: "json"),
-              let data = try? Data(contentsOf: url),
-              let bank = try? QuestionBank(data: data) else {
+              let data = try? Data(contentsOf: url) else {
             return QuestionBank(categories: [])
         }
-        return bank
+        let ties = bundle.url(forResource: "tiebreakers", withExtension: "json").flatMap { try? Data(contentsOf: $0) }
+        return (try? QuestionBank(data: data, tiebreakerData: ties)) ?? QuestionBank(categories: [])
     }
 
     func category(named name: String) -> Category? {
         categories.first { $0.name == name }
     }
+
+    func question(id: String) -> Question? { byID[id] }
+    func tiebreaker(id: String) -> Tiebreaker? { tiebreakerByID[id] }
+
+    var totalQuestions: Int { byID.count }
 }
 
-struct GameSettings: Equatable {
+struct GameSettings: Equatable, Codable {
     var selected: Set<String> = []
     var questionCount: Int = 20
     var difficulty: Int = 5
     var advanced: Bool = false
     var categoryDifficulty: [String: Int] = [:]
     var timerSeconds: Int = 30
+    /// Random mix: ignores categories and difficulty, keeps count and timer.
+    var random: Bool = false
 
     static let timerRange = 10...120
     static let difficultyRange = 1...10
 
+    init() {}
+
+    // Decoded by hand so games saved by an older build still load when fields are added.
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        selected = try c.decodeIfPresent(Set<String>.self, forKey: .selected) ?? []
+        questionCount = try c.decodeIfPresent(Int.self, forKey: .questionCount) ?? 20
+        difficulty = try c.decodeIfPresent(Int.self, forKey: .difficulty) ?? 5
+        advanced = try c.decodeIfPresent(Bool.self, forKey: .advanced) ?? false
+        categoryDifficulty = try c.decodeIfPresent([String: Int].self, forKey: .categoryDifficulty) ?? [:]
+        timerSeconds = try c.decodeIfPresent(Int.self, forKey: .timerSeconds) ?? 30
+        random = try c.decodeIfPresent(Bool.self, forKey: .random) ?? false
+    }
+
     func difficulty(for category: String) -> Int {
         advanced ? (categoryDifficulty[category] ?? difficulty) : difficulty
+    }
+
+    /// True when two settings would pick different questions (timer changes don't count).
+    func picksDifferently(from other: GameSettings) -> Bool {
+        if random != other.random { return true }
+        if random { return false }
+        if selected != other.selected || advanced != other.advanced { return true }
+        if advanced {
+            return selected.contains { difficulty(for: $0) != other.difficulty(for: $0) }
+        }
+        return difficulty != other.difficulty
     }
 
     static func describe(_ d: Int) -> String {
@@ -85,14 +146,23 @@ enum GameBuilder {
     /// Picks questions for a game.
     /// - Spreads the count evenly across the selected categories.
     /// - Within a category, prefers questions not in `avoiding`, then the closest difficulty.
+    /// - Never picks anything in `excluding` (questions already in this game).
     /// - Interleaves categories so the same one rarely appears twice in a row.
+    /// - With `settings.random`, hands off to `buildRandom`.
     static func build<R: RandomNumberGenerator>(
         bank: QuestionBank,
         settings: GameSettings,
         avoiding used: Set<String> = [],
+        excluding: Set<String> = [],
         rng: inout R
     ) -> [Question] {
-        let cats = bank.categories.filter { settings.selected.contains($0.name) }.shuffled(using: &rng)
+        if settings.random {
+            return buildRandom(bank: bank, count: settings.questionCount, avoiding: used, excluding: excluding, rng: &rng)
+        }
+        let cats = bank.categories
+            .filter { settings.selected.contains($0.name) }
+            .map { Category(name: $0.name, icon: $0.icon, questions: $0.questions.filter { !excluding.contains($0.id) }) }
+            .shuffled(using: &rng)
         guard !cats.isEmpty else { return [] }
 
         let available = cats.reduce(0) { $0 + $1.questions.count }
@@ -135,6 +205,73 @@ enum GameBuilder {
         }
         return out
     }
+
+    /// Random mix.
+    /// 1. Each slot's category is random, but never the previous one, and no category
+    ///    comes back until at least five others have (fewer if the bank is smaller).
+    /// 2. Each slot's difficulty comes from a bell-shaped spread around 5:
+    ///    about 15% at 1-3, 60% at 4-7, 25% at 8-10.
+    /// 3. The slot takes an unplayed question from that category closest to that difficulty,
+    ///    falling back to played questions only when a category has no unplayed ones left.
+    static func buildRandom<R: RandomNumberGenerator>(
+        bank: QuestionBank,
+        count: Int,
+        avoiding used: Set<String> = [],
+        excluding: Set<String> = [],
+        rng: inout R
+    ) -> [Question] {
+        var pools: [String: [Question]] = [:]
+        for cat in bank.categories {
+            pools[cat.name] = cat.questions.filter { !excluding.contains($0.id) }.shuffled(using: &rng)
+        }
+        let available = pools.values.reduce(0) { $0 + $1.count }
+        let total = max(0, min(count, available))
+        let gap = min(5, max(0, bank.categories.count - 1))
+        var recent: [String] = []
+        var out: [Question] = []
+
+        while out.count < total {
+            let nonEmpty = bank.categories.map(\.name).filter { !(pools[$0]?.isEmpty ?? true) }
+            guard !nonEmpty.isEmpty else { break }
+            var choices = nonEmpty.filter { !recent.suffix(gap).contains($0) }
+            if choices.isEmpty { choices = nonEmpty.filter { $0 != recent.last } }
+            if choices.isEmpty { choices = nonEmpty }
+            // Prefer categories that still have unplayed questions.
+            let fresh = choices.filter { pools[$0]!.contains { !used.contains($0.id) } }
+            if !fresh.isEmpty { choices = fresh }
+            let cat = choices.randomElement(using: &rng)!
+            let target = randomDifficulty(using: &rng)
+            var pool = pools[cat]!
+            let best = pool.indices.min { a, b in
+                let ua = used.contains(pool[a].id), ub = used.contains(pool[b].id)
+                if ua != ub { return !ua }
+                return abs(pool[a].difficulty - target) < abs(pool[b].difficulty - target)
+            }!
+            out.append(pool.remove(at: best))
+            pools[cat] = pool
+            recent.append(cat)
+        }
+        return out
+    }
+
+    static func randomDifficulty<R: RandomNumberGenerator>(using rng: inout R) -> Int {
+        let roll = Double.random(in: 0..<1, using: &rng)
+        if roll < 0.15 { return Int.random(in: 1...3, using: &rng) }
+        if roll < 0.75 { return Int.random(in: 4...7, using: &rng) }
+        return Int.random(in: 8...10, using: &rng)
+    }
+
+    /// Next tiebreaker: unplayed first, then any not yet used in this tiebreak, then anything.
+    static func pickTiebreaker<R: RandomNumberGenerator>(
+        bank: QuestionBank,
+        avoiding used: Set<String>,
+        excluding: Set<String>,
+        rng: inout R
+    ) -> Tiebreaker? {
+        let pool = bank.tiebreakers.filter { !excluding.contains($0.id) }
+        let fresh = pool.filter { !used.contains($0.id) }
+        return (fresh.isEmpty ? pool : fresh).randomElement(using: &rng) ?? bank.tiebreakers.randomElement(using: &rng)
+    }
 }
 
 /// Remembers every question that has been shown on screen, across games and app launches,
@@ -174,5 +311,18 @@ final class PlayHistory {
     private func save() {
         guard let url, let data = try? JSONEncoder().encode(played.sorted()) else { return }
         try? data.write(to: url, options: .atomic)
+    }
+}
+
+/// Deterministic random numbers, for confetti layouts and tests.
+struct SeededRNG: RandomNumberGenerator {
+    private var state: UInt64
+    init(seed: UInt64) { state = seed == 0 ? 0x9E3779B97F4A7C15 : seed }
+    mutating func next() -> UInt64 {
+        state &+= 0x9E3779B97F4A7C15
+        var z = state
+        z = (z ^ (z >> 30)) &* 0xBF58476D1CE4E5B9
+        z = (z ^ (z >> 27)) &* 0x94D049BB133111EB
+        return z ^ (z >> 31)
     }
 }

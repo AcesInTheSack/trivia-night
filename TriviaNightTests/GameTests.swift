@@ -1,12 +1,18 @@
 import XCTest
+#if canImport(UIKit)
 import UIKit
+#endif
+#if SWIFT_PACKAGE
+@testable import Engine
+#else
 @testable import TriviaNight
+#endif
 
 final class GameTests: XCTestCase {
     private var bank: QuestionBank!
 
     override func setUp() {
-        bank = QuestionBank.loadBundled(Bundle(for: AppModel.self))
+        bank = TestSupport.bank
     }
 
     /// The bundled bank trimmed to `n` questions per category, for tests that need to exhaust a category.
@@ -33,6 +39,7 @@ final class GameTests: XCTestCase {
         XCTAssertTrue(ids.allSatisfy { $0.hasPrefix("q") && $0.count == 13 }, "IDs come from questions.json, not array position")
     }
 
+    #if canImport(UIKit) && !SWIFT_PACKAGE
     func testEveryCategoryHasAnIconAndTheLogoIsBundled() {
         let appBundle = Bundle(for: AppModel.self)
         for cat in bank.categories {
@@ -40,6 +47,7 @@ final class GameTests: XCTestCase {
         }
         XCTAssertNotNil(UIImage(named: "critter-logo", in: appBundle, with: nil))
     }
+    #endif
 
     func testHistoryPersistsAcrossLaunches() throws {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".json")
@@ -54,7 +62,7 @@ final class GameTests: XCTestCase {
     }
 
     func testShownQuestionsAreNeverRepeatedUntilTheBankRunsOut() {
-        let model = AppModel(bank: smallBank(20), history: PlayHistory(url: nil))
+        let model = AppModel(bank: smallBank(20), history: PlayHistory(url: nil), store: SavedGamesStore(url: nil))
         model.settings.selected = ["History", "Music"]   // 40 questions
         model.settings.questionCount = 10
         var seen = Set<String>()
@@ -72,7 +80,7 @@ final class GameTests: XCTestCase {
     }
 
     func testOnlyQuestionsActuallyShownCountAsPlayed() {
-        let model = AppModel(bank: bank, history: PlayHistory(url: nil))
+        let model = AppModel(bank: bank, history: PlayHistory(url: nil), store: SavedGamesStore(url: nil))
         model.settings.questionCount = 10
         model.startGame()
         XCTAssertEqual(model.playedCount, 0, "building a game doesn't mark anything")
@@ -144,7 +152,7 @@ final class GameTests: XCTestCase {
     }
 
     func testAnswerIsHiddenOnEveryNavigation() {
-        let model = AppModel(bank: bank, history: PlayHistory(url: nil))
+        let model = AppModel(bank: bank, history: PlayHistory(url: nil), store: SavedGamesStore(url: nil))
         model.startGame()
         model.startMatch()
         XCTAssertFalse(model.revealed)
@@ -157,7 +165,7 @@ final class GameTests: XCTestCase {
     }
 
     func testFlowReachesEndAndCanReview() {
-        let model = AppModel(bank: bank, history: PlayHistory(url: nil))
+        let model = AppModel(bank: bank, history: PlayHistory(url: nil), store: SavedGamesStore(url: nil))
         model.settings.questionCount = 3
         model.startGame()
         XCTAssertEqual(model.screen, .splash)
@@ -174,7 +182,7 @@ final class GameTests: XCTestCase {
     }
 
     func testCountClampsWhenCategoriesChange() {
-        let model = AppModel(bank: smallBank(20), history: PlayHistory(url: nil))
+        let model = AppModel(bank: smallBank(20), history: PlayHistory(url: nil), store: SavedGamesStore(url: nil))
         model.selectAll()
         model.setQuestionCount(200)
         XCTAssertEqual(model.settings.questionCount, 200)

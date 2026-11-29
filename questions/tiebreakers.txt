@@ -1,0 +1,229 @@
+# Tiebreaker pool: "closest number wins" questions, kept out of regular play.
+# One per line: question|numeric answer|answer as shown on screen
+# Only stable facts: no populations, records, or counts that change over time.
+In what year did the Titanic sink?|1912|1912
+In what year did humans first land on the Moon?|1969|1969
+In what year did the Berlin Wall fall?|1989|1989
+In what year did Christopher Columbus first reach the Americas?|1492|1492
+In what year was the U.S. Declaration of Independence adopted?|1776|1776
+In what year did World War I begin?|1914|1914
+In what year did World War II end?|1945|1945
+In what year did the Wright brothers make their first powered flight?|1903|1903
+In what year was the Magna Carta sealed?|1215|1215
+In what year was the Battle of Hastings fought?|1066|1066
+In what year did the Golden Gate Bridge open?|1937|1937
+In what year did the Eiffel Tower open?|1889|1889
+In what year was the first iPhone released?|2007|2007
+In what year did the Soviet Union dissolve?|1991|1991
+In what year did the stock market crash that started the Great Depression?|1929|1929
+In what year was the U.S. Constitution signed?|1787|1787
+In what year did the American Civil War end?|1865|1865
+In what year did the Chernobyl nuclear disaster happen?|1986|1986
+In what year did Elvis Presley die?|1977|1977
+In what year did The Beatles first appear on The Ed Sullivan Show?|1964|1964
+In what year was the first Super Bowl played?|1967|1967
+In what year was the Statue of Liberty dedicated?|1886|1886
+In what year did Hawaii become a U.S. state?|1959|1959
+In what year did Mount St. Helens have its big eruption?|1980|1980
+In what year did Oregon become a state?|1859|1859
+In what year did William Shakespeare die?|1616|1616
+In what year did the Boston Tea Party happen?|1773|1773
+In what year did Disneyland open?|1955|1955
+In what year did the Louisiana Purchase take place?|1803|1803
+In what year did Lewis and Clark reach the Pacific Ocean?|1805|1805
+In what year was Pearl Harbor attacked?|1941|1941
+In what year did Apple release the first Macintosh?|1984|1984
+In what year did the Panama Canal open?|1914|1914
+In what year did Martin Luther King Jr. give his "I Have a Dream" speech?|1963|1963
+In what year was the Bastille stormed, starting the French Revolution?|1789|1789
+In what year did Queen Victoria take the throne?|1837|1837
+In what year was the first Space Shuttle launched?|1981|1981
+In what year was Facebook launched?|2004|2004
+In what year was YouTube founded?|2005|2005
+In what year was Google founded?|1998|1998
+In what year was gold found at Sutter's Mill, starting the California Gold Rush?|1848|1848
+In what year was the 19th Amendment, giving women the vote nationwide, ratified?|1920|1920
+In what year was Napoleon defeated at Waterloo?|1815|1815
+In what year were the first modern Olympic Games held?|1896|1896
+In what year did the Brooklyn Bridge open?|1883|1883
+In what year did the Spanish Armada sail against England?|1588|1588
+In what year did the Mayflower reach Plymouth?|1620|1620
+In what year was the Great Fire of London?|1666|1666
+In what year was the U.S. transcontinental railroad completed?|1869|1869
+In what year did the Empire State Building open?|1931|1931
+In what year did Nelson Mandela become president of South Africa?|1994|1994
+In what year was "Toy Story," the first fully computer-animated feature film, released?|1995|1995
+In what year did euro coins and banknotes go into circulation?|2002|2002
+In what year was Sputnik 1 launched?|1957|1957
+In what year did Mount Vesuvius bury Pompeii?|79|AD 79
+In what year did the RMS Lusitania sink?|1915|1915
+In what year was the first Harry Potter book published?|1997|1997
+In what year did Michael Jackson release the album "Thriller"?|1982|1982
+In what year did Prohibition end in the U.S.?|1933|1933
+In what year did Apollo 13 launch?|1970|1970
+In what year did the Sydney Opera House open?|1973|1973
+In what year did Ford start selling the Model T?|1908|1908
+In what year did Charles Lindbergh fly solo across the Atlantic?|1927|1927
+In what year did the Cuban Missile Crisis happen?|1962|1962
+In what year did Rosa Parks refuse to give up her bus seat in Montgomery?|1955|1955
+In what year did the NES (Nintendo Entertainment System) launch in North America?|1985|1985
+In what year was Microsoft founded?|1975|1975
+In what year was Amazon founded?|1994|1994
+In what year did Edmund Hillary and Tenzing Norgay first summit Mount Everest?|1953|1953
+In what year did Roger Bannister run the first sub-four-minute mile?|1954|1954
+In what year did Jackie Robinson play his first Major League Baseball game?|1947|1947
+In what year did Seattle's Space Needle open?|1962|1962
+In what year did Crater Lake become a national park?|1902|1902
+In what year did Yellowstone become the first national park?|1872|1872
+In what year did Twitter launch?|2006|2006
+In what year did Wikipedia launch?|2001|2001
+In what year was the first "Jurassic Park" movie released?|1993|1993
+In what year was the movie "The Wizard of Oz" released?|1939|1939
+In what year did MTV go on the air?|1981|1981
+In what year was the first Academy Awards ceremony held?|1929|1929
+In what year was Coca-Cola first sold?|1886|1886
+In what year was the Great Chicago Fire?|1871|1871
+In what year was the great San Francisco earthquake?|1906|1906
+In what year was the Rosetta Stone found?|1799|1799
+In what year was Tutankhamun's tomb discovered?|1922|1922
+In what year did Alexander Fleming discover penicillin?|1928|1928
+In what year did Charles Darwin publish "On the Origin of Species"?|1859|1859
+In what year did Albert Einstein publish his theory of special relativity?|1905|1905
+In what year did Alexander Graham Bell patent the telephone?|1876|1876
+In what year did the U.S. buy Alaska from Russia?|1867|1867
+In what year was the Korean War armistice signed?|1953|1953
+In what year did Saigon fall, ending the Vietnam War?|1975|1975
+In what year was the Hubble Space Telescope launched?|1990|1990
+In what year did the first crew move into the International Space Station?|2000|2000
+In what year was the first email sent between two computers on a network?|1971|1971
+How many keys are on a standard piano?|88|88 keys
+How many black keys are on a standard piano?|36|36 black keys
+How many bones are in the adult human body?|206|206 bones
+How many squares are on a chessboard?|64|64 squares
+How many cards are in a standard deck, not counting jokers?|52|52 cards
+How many stars and stripes are on the U.S. flag, added together?|63|63 (50 stars + 13 stripes)
+How many amendments does the U.S. Constitution have?|27|27 amendments
+How many teeth does an adult human have, wisdom teeth included?|32|32 teeth
+How many players are on the field in total during an American football play?|22|22 players
+How many minutes are in a day?|1440|1,440 minutes
+How many seconds are in an hour?|3600|3,600 seconds
+How many seconds are in a day?|86400|86,400 seconds
+How many hours are in a non-leap year?|8760|8,760 hours
+How many feet are in a mile?|5280|5,280 feet
+How many yards long is an American football field, end zones included?|120|120 yards
+How many dots are on a standard six-sided die, all faces added together?|21|21 dots
+What is a perfect score in ten-pin bowling?|300|300
+How many colored squares are on the outside of a standard 3x3 Rubik's Cube?|54|54 squares
+How many pieces does each player start with in chess?|16|16 pieces
+How many tiles are in a standard English Scrabble set?|100|100 tiles
+How many squares are on a Scrabble board?|225|225 squares
+How many letters are in the Hawaiian alphabet?|13|13 letters
+How many hearts does an octopus have?|3|3 hearts
+How many strings does a concert pedal harp have?|47|47 strings
+How many episodes of "Friends" were made?|236|236 episodes
+How many episodes of "Seinfeld" were made?|180|180 episodes
+How many episodes of the U.S. version of "The Office" were made?|201|201 episodes
+How many degrees do the interior angles of a hexagon add up to?|720|720 degrees
+At what temperature in degrees Fahrenheit does water boil at sea level?|212|212 °F
+At what temperature are Celsius and Fahrenheit the same?|-40|−40 degrees
+What is normal human body temperature in degrees Fahrenheit?|98.6|98.6 °F
+How many elements are on the periodic table?|118|118 elements
+What is the atomic number of gold?|79|79
+How many chromosomes do humans normally have?|46|46 chromosomes
+How many bones are in one human hand, wrist included?|27|27 bones
+How fast does light travel, in miles per second?|186282|About 186,000 miles per second
+On average, how many miles is the Moon from Earth?|238855|About 239,000 miles
+How many Earth days does it take Mars to orbit the Sun?|687|687 days
+How many miles long is a marathon?|26.2|26.2 miles
+How tall is Mount Everest, in feet?|29032|29,032 feet
+How tall is the Statue of Liberty, base to torch, not counting the pedestal, in feet?|151|151 feet
+How many meters long is an Olympic swimming pool?|50|50 meters
+How many feet apart are the bases in Major League Baseball?|90|90 feet
+How high is a regulation basketball rim, in feet?|10|10 feet
+How many minutes long is a regulation NBA game?|48|48 minutes
+How many minutes long is a regulation soccer match, not counting stoppage time?|90|90 minutes
+How far is the pitcher's rubber from home plate in Major League Baseball, in feet?|60.5|60 feet, 6 inches
+How many players does an ice hockey team have on the ice at once, goalie included?|6|6 players
+How many meters is one lap of a standard outdoor running track?|400|400 meters
+How many spaces are around the edge of a Monopoly board?|40|40 spaces
+How much cash does each player start with in classic U.S. Monopoly, in dollars?|1500|$1,500
+How many dominoes are in a standard double-six set?|28|28 dominoes
+How many balls are on the table at the start of a game of 8-ball, cue ball included?|16|16 balls
+How many points is a bullseye worth in darts?|50|50 points
+How many members does the U.S. Senate have?|100|100 senators
+How many voting members does the U.S. House of Representatives have?|435|435 members
+How many electoral votes are there in total?|538|538 electoral votes
+How many electoral votes does it take to win the presidency?|270|270 electoral votes
+How many countries border Germany?|9|9 countries
+How many U.S. states border Canada?|13|13 states
+How many counties are in Oregon?|36|36 counties
+How many miles wide is the Strait of Dover, the narrowest part of the English Channel?|21|About 21 miles
+How many countries are in Africa?|54|54 countries
+How many countries are in South America?|12|12 countries
+How deep is the deepest point of the ocean, the Challenger Deep, in feet?|36000|About 36,000 feet
+How many points does the maple leaf on Canada's flag have?|11|11 points
+How many lines are in a sonnet?|14|14 lines
+How many syllables are in a traditional haiku?|17|17 syllables
+How many lines are in a villanelle?|19|19 lines
+How many symphonies did Beethoven complete?|9|9 symphonies
+How many calories are in one gram of fat?|9|9 calories
+How many calories are in one gram of protein?|4|4 calories
+How many tablespoons are in a cup?|16|16 tablespoons
+How many teaspoons are in a cup?|48|48 teaspoons
+How many fluid ounces are in a U.S. gallon?|128|128 fluid ounces
+How many pounds are in a U.S. ton?|2000|2,000 pounds
+How many grams are in a pound?|453.6|About 454 grams
+How many centimeters are in an inch?|2.54|2.54 centimeters
+How many square feet are in an acre?|43560|43,560 square feet
+How many sheets of paper are in a ream?|500|500 sheets
+How many teeth does an adult dog have?|42|42 teeth
+How many teeth does an adult cat have?|30|30 teeth
+How many months is an African elephant pregnant?|22|About 22 months
+How many bones are in a giraffe's neck?|7|7 vertebrae
+How many pairs of ribs do humans usually have?|12|12 pairs
+How many bones does a shark have?|0|None (a shark's skeleton is cartilage)
+How many arms does a squid have, tentacles included?|10|10
+How many bytes are in a kilobyte, counting in binary?|1024|1,024 bytes
+How many characters could an original tweet hold?|140|140 characters
+How many flavors is Baskin-Robbins named for?|31|31 flavors
+How many varieties did Heinz famously advertise?|57|57 varieties
+How many herbs and spices are in KFC's Original Recipe?|11|11
+How many fluid ounces are in a standard U.S. can of soda?|12|12 ounces
+What proof is a liquor that is 50% alcohol by volume?|100|100 proof
+How many gallons are in a barrel of oil?|42|42 gallons
+How many fluid ounces is a standard U.S. shot?|1.5|1.5 ounces
+What internal temperature, in °F, does the USDA say makes chicken safe to eat?|165|165 °F
+What do the numbers 1 through 100 add up to?|5050|5,050
+How many prime numbers are there between 1 and 100?|25|25 primes
+What is the highest number on a roulette wheel?|36|36
+How many floors does the Empire State Building have?|102|102 floors
+How tall is the Washington Monument, in feet?|555|555 feet
+How tall is Seattle's Space Needle, in feet?|605|605 feet
+How tall is Multnomah Falls, top to bottom, in feet?|620|620 feet
+How deep is Crater Lake at its deepest point, in feet?|1943|1,943 feet
+How many miles long is Oregon's coastline?|363|363 miles
+How many years did the Hundred Years' War actually last?|116|116 years
+How many years did Queen Elizabeth II reign?|70|70 years
+How old was Mozart when he died?|35|35
+How many people have walked on the Moon?|12|12 people
+How many people signed the Declaration of Independence?|56|56 signers
+How many miles across is Earth at the equator?|7926|About 7,900 miles
+How many degrees is Earth's axis tilted?|23.4|About 23.4 degrees
+How many minutes does sunlight take to reach Earth?|8.3|About 8 minutes, 20 seconds
+How many hours long is a day on Mars?|24.6|About 24 hours, 37 minutes
+How fast does Earth's surface spin at the equator, in miles per hour?|1040|About 1,040 mph
+How many miles long is a lap of the Indianapolis Motor Speedway?|2.5|2.5 miles
+How many laps are in the Indianapolis 500?|200|200 laps
+How many players does a rugby union team have on the field?|15|15 players
+How many points do you need to win a game of table tennis?|11|11 points
+How many stitches are on an official Major League baseball?|108|108 stitches
+How many events are in a decathlon?|10|10 events
+How many letters are in the Greek alphabet?|24|24 letters
+How many letters are in the Russian alphabet?|33|33 letters
+How many different words does Dr. Seuss use in "Green Eggs and Ham"?|50|50 words
+How many miles long is the original Route 66?|2448|About 2,400 miles
+How many violin concertos make up Vivaldi's "The Four Seasons"?|4|4 concertos
+How many eyes do most spiders have?|8|8 eyes
+How many years is a golden anniversary?|50|50 years
+How many items are in a baker's dozen?|13|13
+How many pints are in a gallon?|8|8 pints
