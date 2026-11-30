@@ -51,8 +51,8 @@ enum QuestionImporter {
     static let template = """
     category,difficulty,question,answer
     Salem History,3,"What river runs along Salem's western edge?",The Willamette River
-    Salem History,6,"In what year did Salem become Oregon's capital?",1855
-    Brew Pub Specials,2,"What hop-forward style does IPA stand for?",India Pale Ale
+    Salem History,1,What city is the capital of Oregon?,Salem
+    Brew Pub Specials,2,"In beer, what does IPA stand for?",India Pale Ale
     My Questions,5,"Write your question here, with commas inside quotes",Your answer
     """
 
