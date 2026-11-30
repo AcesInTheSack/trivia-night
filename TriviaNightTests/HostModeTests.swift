@@ -24,8 +24,18 @@ final class TestClock {
 final class HostModeTests: XCTestCase {
     private let bank = TestSupport.bank
 
-    private func makeModel(store: SavedGamesStore = SavedGamesStore(url: nil), clock: TestClock = TestClock()) -> AppModel {
-        AppModel(bank: bank, history: PlayHistory(url: nil), store: store, now: { clock.date })
+    private func makeModel(store: SavedGamesStore = SavedGamesStore(url: nil), clock: TestClock = TestClock(),
+                           custom: CustomQuestionStore = CustomQuestionStore(url: nil)) -> AppModel {
+        AppModel(bank: bank, history: PlayHistory(url: nil), store: store, customStore: custom, now: { clock.date })
+    }
+
+    /// Plays to the end of the current round, then checks off teams on the scorecard.
+    private func playRound(_ model: AppModel, grade: (Int, Int) -> Bool = { _, _ in false }) {
+        while model.screen == .game { model.next() }
+        guard model.screen == .scorecard else { return }
+        for (i, q) in model.gradingQuestions.enumerated() {
+            for (j, t) in model.teams.enumerated() where grade(i, j) { model.toggleGrade(t.id, q.id) }
+        }
     }
 
     private func withTeams(_ model: AppModel, _ names: [String] = ["Quizzly Bears", "Les Quizérables", "Trivia Newton-John"]) {
@@ -130,6 +140,7 @@ final class HostModeTests: XCTestCase {
         let model = makeModel()
         model.settings.selected = ["History"]
         model.settings.questionCount = 10
+        model.settings.roundLength = 0
         model.startGame(); model.startMatch()
         model.next(); model.next()                       // on question 3
         let shown = Array(model.game.prefix(3))
@@ -140,7 +151,7 @@ final class HostModeTests: XCTestCase {
         model.applyEdit(s)
         XCTAssertEqual(Array(model.game.prefix(3)), shown, "played questions stay put")
         XCTAssertEqual(model.game.count, 10)
-        XCTAssertTrue(model.game.dropFirst(3).allSatisfy { $0.category == "Music" && $0.difficulty >= 8 })
+        XCTAssertTrue(model.game.dropFirst(3).allSatisfy { $0.category == "Music" && $0.difficulty >= 7 })
         XCTAssertEqual(model.timerSeconds, 60)
         XCTAssertEqual(model.index, 2)
         XCTAssertEqual(model.session?.questionIDs, model.game.map(\.id), "saved game follows the edit")
@@ -178,28 +189,113 @@ final class HostModeTests: XCTestCase {
 
     // MARK: Scorekeeper
 
-    func testPointsEqualDifficultyAndAwardsLockWhenMovingOn() {
+    func testScorecardComesUpAtTheEndOfEachRound() {
         let model = makeModel()
         withTeams(model)
-        model.settings.questionCount = 5
+        model.settings.questionCount = 12
+        model.settings.roundLength = 5
         model.startGame(); model.startMatch()
-        let bears = model.teams[0].id, quiz = model.teams[1].id
-        model.toggleAward(bears)
-        XCTAssertEqual(model.score(for: bears), 0, "can't award before Show Answer")
-        model.reveal()
-        model.toggleAward(bears); model.toggleAward(quiz)
-        let p1 = model.current!.difficulty
-        XCTAssertEqual(model.score(for: bears), p1)
-        model.toggleAward(quiz)
-        XCTAssertEqual(model.score(for: quiz), 0, "tap again to undo")
+        XCTAssertEqual(model.rounds, [0..<5, 5..<10, 10..<12])
+        for _ in 0..<4 { model.next() }
+        XCTAssertEqual(model.screen, .game)
         model.next()
-        model.previous(); model.reveal()
-        XCTAssertFalse(model.canAward, "moving on locked it in")
-        model.toggleAward(quiz)
-        XCTAssertEqual(model.score(for: quiz), 0)
+        XCTAssertEqual(model.screen, .scorecard, "round 1 over")
+        XCTAssertEqual(model.gradingQuestions.map(\.id), Array(model.game[0..<5]).map(\.id))
+        let bears = model.teams[0].id, quiz = model.teams[1].id
+        let q1 = model.gradingQuestions[0], q2 = model.gradingQuestions[1]
+        model.toggleGrade(bears, q1.id); model.toggleGrade(bears, q2.id); model.toggleGrade(quiz, q2.id)
+        XCTAssertEqual(model.score(for: bears), q1.points + q2.points, "points equal difficulty")
+        XCTAssertEqual(model.roundScore(quiz), q2.points)
+        model.toggleGrade(quiz, q2.id)
+        XCTAssertEqual(model.score(for: quiz), 0, "tap again to undo")
+        model.toggleGrade(quiz, model.game[7].id)
+        XCTAssertEqual(model.score(for: quiz), 0, "only this round's questions")
+        model.finishGrading()
+        XCTAssertEqual(model.screen, .game)
+        XCTAssertEqual(model.index, 5, "next round starts")
+        XCTAssertFalse(model.revealed)
+        playRound(model); model.finishGrading()
+        playRound(model)
+        XCTAssertEqual(model.gradingQuestions.count, 2, "short last round")
+        model.finishGrading()
+        XCTAssertEqual(model.screen, .end, "no tie: straight to the wrap-up")
+    }
+
+    func testScorecardFromTheMenuReturnsToTheQuestion() {
+        let model = makeModel()
+        withTeams(model, ["A", "B"])
+        model.settings.questionCount = 10
+        model.settings.roundLength = 10
+        model.startGame(); model.startMatch()
+        for _ in 0..<3 { model.next() }
+        model.openScorecard()
+        XCTAssertEqual(model.gradingQuestions.count, 4, "questions reached so far")
+        model.toggleGrade(model.teams[0].id, model.gradingQuestions[3].id)
+        model.finishGrading()
+        XCTAssertEqual(model.screen, .game)
+        XCTAssertEqual(model.index, 3)
+        XCTAssertEqual(model.score(for: model.teams[0].id), model.game[3].points)
+    }
+
+    func testNoScorecardWithoutTeamsUnlessAnswersAreHidden() {
+        let plain = makeModel()
+        plain.settings.questionCount = 3
+        plain.startGame(); plain.startMatch()
+        for _ in 0..<3 { plain.next() }
+        XCTAssertEqual(plain.screen, .end)
+
+        let hidden = makeModel()
+        hidden.settings.questionCount = 3
+        hidden.settings.showAnswers = false
+        hidden.startGame(); hidden.startMatch()
+        for _ in 0..<3 { hidden.next() }
+        XCTAssertEqual(hidden.screen, .scorecard, "answers come out on the scorecard")
+        hidden.finishGrading()
+        XCTAssertEqual(hidden.screen, .end)
+    }
+
+    func testFinishNowGradesTheRoundSoFar() {
+        let model = makeModel()
+        withTeams(model, ["A", "B"])
+        model.settings.questionCount = 20
+        model.startGame(); model.startMatch()
+        for _ in 0..<12 { if model.screen == .scorecard { model.finishGrading() } else { model.next() } }
+        let at = model.index
+        model.finishGameNow()
+        XCTAssertEqual(model.screen, .scorecard)
+        XCTAssertEqual(model.gradingQuestions.last?.id, model.game[at].id)
+        model.toggleGrade(model.teams[0].id, model.gradingQuestions[0].id)
+        model.finishGrading()
+        XCTAssertEqual(model.screen, .end)
+    }
+
+    func testCorrections() {
+        let model = makeModel()
+        withTeams(model)
+        model.startGame(); model.startMatch()
+        let quiz = model.teams[1].id
         model.adjust(quiz, by: 3)
         model.adjust(quiz, by: -1)
         XCTAssertEqual(model.score(for: quiz), 2, "manual corrections")
+    }
+
+    func testPointsVaryAroundTheChosenDifficulty() {
+        var s = GameSettings()
+        s.selected = Set(bank.categories.map(\.name))
+        s.questionCount = 150
+        s.difficulty = 5
+        var game: [Question] = []
+        for seed in 1...8 {
+            var rng = SeededRNG(seed: UInt64(seed))
+            game += GameBuilder.build(bank: bank, settings: s, rng: &rng)
+        }
+        let counts = Dictionary(grouping: game, by: \.difficulty).mapValues(\.count)
+        XCTAssertTrue(game.allSatisfy { (3...7).contains($0.difficulty) }, "within two of the target")
+        XCTAssertGreaterThan(counts[5] ?? 0, counts[4] ?? 0)
+        XCTAssertGreaterThan(counts[4] ?? 0, counts[3] ?? 0)
+        XCTAssertGreaterThan(counts[6] ?? 0, counts[7] ?? 0)
+        XCTAssertGreaterThan(counts[3] ?? 0, 0)
+        XCTAssertGreaterThan(counts[7] ?? 0, 0)
     }
 
     func testStandingsShareRanksOnTies() {
@@ -220,8 +316,136 @@ final class HostModeTests: XCTestCase {
         withTeams(model, ["A"])
         model.startGame(); model.startMatch()
         model.addTeamToGame("Latecomers")
-        XCTAssertEqual(model.teams.map(\.name), ["A", "Latecomers"])
+        model.addTeamToGame("latecomers ")
+        XCTAssertEqual(model.teams.map(\.name), ["A", "Latecomers"], "no duplicate")
         XCTAssertEqual(model.roster.map(\.name), ["A"], "the saved roster isn't changed by a mid-game add")
+        XCTAssertEqual(model.teamSuggestions(for: "late").map(\.team.name), ["Latecomers"], "but it's remembered")
+    }
+
+    // MARK: Venues
+
+    func testVenuesKeepTheirOwnTeamLists() {
+        let model = makeModel()
+        model.addVenue("Brew Pub")
+        withTeams(model, ["Harlem Globetrotters", "Quizzly Bears"])
+        model.addVenue("Elks Lodge")
+        XCTAssertTrue(model.roster.isEmpty, "new venue, empty list")
+        withTeams(model, ["Lodge Legends"])
+        model.selectVenue(model.venues.first { $0.name == "Brew Pub" }!.id)
+        XCTAssertEqual(model.roster.map(\.name), ["Harlem Globetrotters", "Quizzly Bears"])
+        model.addVenue("brew pub")
+        XCTAssertEqual(model.venues.count, 2, "same name picks the existing venue")
+    }
+
+    func testTeamsAreSuggestedAcrossVenuesWithWhereTheyLastPlayed() {
+        let clock = TestClock()
+        let model = makeModel(clock: clock)
+        model.addVenue("Brew Pub")
+        withTeams(model, ["Harlem Globetrotters", "Quizzly Bears"])
+        model.settings.questionCount = 1
+        model.startGame(); model.startMatch()
+        let globetrotters = model.teams[0].id
+        model.next()
+        if model.screen == .scorecard { model.finishGrading() }
+        model.newGameSetup()
+
+        clock.advance(7 * 86_400)
+        model.addVenue("Elks Lodge")
+        let s = model.teamSuggestions(for: "harlem")
+        XCTAssertEqual(s.map(\.team.name), ["Harlem Globetrotters"])
+        XCTAssertTrue(s[0].detail.contains("Brew Pub"), s[0].detail)
+        XCTAssertTrue(model.teamSuggestions(for: "glob").isEmpty == false, "matches the second word too")
+        model.addKnownTeamToRoster(s[0].team.id)
+        XCTAssertEqual(model.roster.first?.id, globetrotters, "same team, history follows it")
+        XCTAssertTrue(model.teamSuggestions(for: "harlem").isEmpty, "already on tonight's list")
+
+        model.addRosterTeam("QUIZZLY  bears")
+        XCTAssertEqual(model.roster.count, 2)
+        XCTAssertEqual(model.roster[1].name, "Quizzly Bears", "typing a known name reuses that team")
+    }
+
+    func testGamesRecordTheirVenue() {
+        let model = makeModel()
+        model.addVenue("Brew Pub")
+        model.startGame()
+        XCTAssertEqual(model.session?.venueName, "Brew Pub")
+    }
+
+    func testTwoPointOhRosterMigrates() throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".json")
+        defer { try? FileManager.default.removeItem(at: url) }
+        try Data(#"{"sessions":[],"roster":["Big Nuts","Couch Pull Out"]}"#.utf8).write(to: url)
+        let model = makeModel(store: SavedGamesStore(url: url))
+        XCTAssertEqual(model.roster.map(\.name), ["Big Nuts", "Couch Pull Out"])
+        XCTAssertNil(model.currentVenue)
+    }
+
+    // MARK: Your questions
+
+    func testImportReadsCSVWithQuotesAndReportsProblems() {
+        let model = makeModel()
+        let csv = """
+        Category,Difficulty,Question,Answer
+        Salem History,3,"What river runs along Salem's western edge?",The Willamette River
+        Salem History,7,"In ""quotes"", with a comma?",Yes
+        ,4,No category given,Fine
+        Salem History,,Missing difficulty,Answer
+        Salem History,12,Too hard,Answer
+        Science,2,What gas do plants take in?,Carbon dioxide
+        Salem History,3,"What river runs along Salem's western edge?",Duplicate
+        """
+        let p = model.previewImport(csv)
+        XCTAssertEqual(p.questions.count, 4)
+        XCTAssertEqual(p.questions[1].text, "In \"quotes\", with a comma?")
+        XCTAssertEqual(p.questions[2].category, "My Questions")
+        XCTAssertEqual(p.skipped.count, 2)
+        XCTAssertTrue(p.skipped[0].hasPrefix("Line 5"), p.skipped[0])
+        XCTAssertEqual(p.duplicates, 1)
+        XCTAssertEqual(p.categories, ["My Questions", "Salem History", "Science"])
+
+        model.clearAll()
+        model.commitImport(p)
+        XCTAssertEqual(model.bank.category(named: "Salem History")?.questions.count, 2)
+        XCTAssertEqual(model.bank.category(named: "Science")?.questions.count, 221, "joins the built-in category")
+        XCTAssertTrue(model.settings.selected.contains("Salem History"), "selected for the next game")
+        XCTAssertEqual(model.previewImport(csv).questions.count, 0, "importing again finds only duplicates")
+    }
+
+    func testImportHandlesTabsHeaderlessAndThreeColumns() {
+        let model = makeModel()
+        XCTAssertEqual(model.previewImport("Salem History\t4\tWhat street runs past the Oregon State Capitol on its north side?\tCourt Street").questions.first?.category, "Salem History")
+        let three = model.previewImport("5,What is the capital of Oregon?,Salem")
+        XCTAssertEqual(three.questions.first?.category, "My Questions")
+        XCTAssertEqual(three.questions.first?.difficulty, 5)
+        XCTAssertEqual(model.previewImport("question,answer,difficulty\nWhat is 2+2?,4,1").questions.first?.answer, "4", "header columns in any order")
+    }
+
+    func testCustomQuestionsPlayLikeBuiltInOnes() throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".json")
+        defer { try? FileManager.default.removeItem(at: url) }
+        let model = makeModel(custom: CustomQuestionStore(url: url))
+        for i in 1...6 {
+            model.saveCustomQuestion(CustomQuestion(category: "Brew Pub Specials", difficulty: i, text: "House question number \(i)?", answer: "Answer \(i)"))
+        }
+        model.settings.selected = ["Brew Pub Specials"]
+        model.setQuestionCount(10)
+        XCTAssertEqual(model.settings.questionCount, 6)
+        model.startGame(); model.startMatch()
+        XCTAssertEqual(Set(model.game.map(\.category)), ["Brew Pub Specials"])
+        XCTAssertTrue(model.game.allSatisfy { $0.id.hasPrefix("c") })
+
+        let first = model.game[0]
+        let reopened = makeModel(custom: CustomQuestionStore(url: url))
+        XCTAssertEqual(reopened.customQuestions.count, 6, "kept on the device")
+        XCTAssertNotNil(reopened.bank.question(id: first.id), "same ID next time")
+
+        var edited = reopened.customQuestions[0]
+        edited = CustomQuestion(category: edited.category, difficulty: 9, text: edited.text, answer: "Changed")
+        reopened.saveCustomQuestion(edited, replacing: reopened.customQuestions[0].id)
+        XCTAssertEqual(reopened.customQuestions.count, 6)
+        XCTAssertEqual(reopened.customQuestions.first { $0.answer == "Changed" }?.difficulty, 9)
+        reopened.deleteCustomQuestions(Set(reopened.customQuestions.map(\.id)))
+        XCTAssertNil(reopened.bank.category(named: "Brew Pub Specials"))
     }
 
     func testRosterIsSavedOnTheDevice() throws {
@@ -243,8 +467,8 @@ final class HostModeTests: XCTestCase {
         model.settings.questionCount = 2
         model.startGame(); model.startMatch()
         let a = model.teams[0].id, b = model.teams[1].id, c = model.teams[2].id
-        model.reveal(); model.toggleAward(a); model.toggleAward(b)
-        model.next(); model.next()
+        playRound(model) { i, j in i == 0 && j < 2 }
+        model.finishGrading()
         XCTAssertEqual(model.screen, .tiebreaker)
         XCTAssertEqual(Set(model.tiebreakTeams.map(\.id)), [a, b], "only the teams tied for first")
         XCTAssertNotNil(model.currentTiebreaker)
@@ -271,7 +495,7 @@ final class HostModeTests: XCTestCase {
         withTeams(model, ["A", "B"])
         model.settings.questionCount = 1
         model.startGame(); model.startMatch()
-        model.next()
+        model.next(); model.finishGrading()
         XCTAssertEqual(model.screen, .tiebreaker, "0–0 is still a tie")
         model.declareCoWinners()
         XCTAssertEqual(model.screen, .end)
@@ -283,8 +507,8 @@ final class HostModeTests: XCTestCase {
         withTeams(model, ["A", "B"])
         model.settings.questionCount = 1
         model.startGame(); model.startMatch()
-        model.reveal(); model.toggleAward(model.teams[0].id)
-        model.next()
+        playRound(model) { _, j in j == 0 }
+        model.finishGrading()
         XCTAssertEqual(model.screen, .end)
         let solo = makeModel()
         solo.settings.questionCount = 1
@@ -302,8 +526,11 @@ final class HostModeTests: XCTestCase {
         withTeams(model, ["A", "B"])
         model.settings.questionCount = 12
         model.settings.timerSeconds = 45
+        model.settings.roundLength = 3
         model.startGame(); model.startMatch()
-        for _ in 0..<4 { model.reveal(); model.toggleAward(model.teams[0].id); model.next() }
+        playRound(model) { _, j in j == 0 }
+        model.finishGrading()
+        model.next()
         model.reveal(); model.startTimer()
         let ids = model.game.map(\.id)
         let scoreA = model.score(for: model.teams[0].id)
@@ -357,6 +584,7 @@ final class HostModeTests: XCTestCase {
         model.settings.questionCount = 1
         for _ in 0..<(SavedGamesStore.finishedLimit + 3) {
             model.startGame(); model.startMatch(); model.next()
+            if model.screen == .scorecard { model.finishGrading() }
             XCTAssertEqual(model.screen, .end)
             model.newGameSetup()
         }
@@ -381,7 +609,8 @@ final class HostModeTests: XCTestCase {
         withTeams(model, ["A", "B"])
         model.settings.questionCount = 1
         model.startGame(); model.startMatch()
-        model.reveal(); model.toggleAward(model.teams[0].id); model.next()
+        playRound(model) { _, j in j == 0 }
+        model.finishGrading()
         let first = model.game.map(\.id)
         model.playAgain()
         XCTAssertEqual(model.screen, .splash)
@@ -396,19 +625,23 @@ final class HostModeTests: XCTestCase {
         let s = try JSONDecoder().decode(GameSettings.self, from: Data(json.utf8))
         XCTAssertEqual(s.questionCount, 12)
         XCTAssertFalse(s.random)
+        XCTAssertEqual(s.roundLength, 0, "2.0 games were one long round")
+        XCTAssertTrue(s.showAnswers)
     }
 
     func testEveryScreenshotDemoBuilds() {
-        let expected: [String: Screen] = ["setup": .setup, "teams": .setup, "saved": .setup, "splash": .splash,
+        let expected: [String: Screen] = ["setup": .setup, "teams": .setup, "saved": .setup, "questions": .setup, "splash": .splash,
                                           "game": .game, "timeup": .game, "answer": .game, "host": .game, "room": .game,
-                                          "scores": .game, "tiebreaker": .tiebreaker, "end": .end]
+                                          "scorecard": .scorecard, "scores": .game, "tiebreaker": .tiebreaker, "end": .end]
         for (name, screen) in expected {
             let model = makeModel()
             model.applyDemo(name)
             XCTAssertEqual(model.screen, screen, name)
         }
         let saved = makeModel(); saved.applyDemo("saved")
-        XCTAssertEqual(saved.unfinishedGames.first?.index, 11)
+        XCTAssertEqual(saved.unfinishedGames.first?.index, 10)
+        let q = makeModel(); q.applyDemo("questions")
+        XCTAssertEqual(q.customQuestions.count, 4)
         let clock = TestClock()
         let up = makeModel(clock: clock); up.applyDemo("timeup")
         XCTAssertNotNil(up.timeUpAt(clock.date))

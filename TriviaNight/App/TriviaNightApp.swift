@@ -7,9 +7,9 @@ struct TriviaNightApp: App {
     private let model: AppModel
 
     init() {
-        // CI screenshots: launch with `-uiDemo setup|teams|saved|splash|game|timeup|answer|host|room|scores|tiebreaker|end`.
+        // CI screenshots: launch with `-uiDemo setup|teams|questions|saved|splash|game|timeup|answer|host|room|scorecard|scores|tiebreaker|end`.
         if let demo = UserDefaults.standard.string(forKey: "uiDemo") {
-            let m = AppModel(history: PlayHistory(url: nil), store: SavedGamesStore(url: nil))
+            let m = AppModel(history: PlayHistory(url: nil), store: SavedGamesStore(url: nil), customStore: CustomQuestionStore(url: nil))
             m.applyDemo(demo)
             AppModel.shared = m
         }
@@ -31,9 +31,11 @@ struct TriviaNightApp: App {
 /// The host's device.
 struct RootView: View {
     let model: AppModel
+    /// A copy shown on the TV when the host chose to show the whole screen there.
+    var tvCopy = false
 
     /// With a TV on its own window, the device becomes the private host screen during play.
-    private var role: DisplayRole { model.externalDisplayConnected ? .host : .mirrored }
+    private var role: DisplayRole { model.hostScreenActive && !tvCopy ? .host : .mirrored }
 
     var body: some View {
         ZStack {
@@ -46,18 +48,20 @@ struct RootView: View {
                     if role == .host { HostGameView(model: model) } else { GameView(model: model, role: role) }
                 }
                 .transition(.opacity)
+            case .scorecard: ScorecardView(model: model, role: role).transition(.opacity)
             case .tiebreaker: TiebreakerView(model: model, role: role).transition(.opacity)
             case .end: EndView(model: model, role: role).transition(.opacity)
             }
         }
         .animation(.easeInOut(duration: 0.25), value: model.screen)
+        .allowsHitTesting(!tvCopy)
         .statusBarHidden(model.screen != .setup && role == .mirrored)
         .persistentSystemOverlays(model.screen == .setup || role == .host ? .automatic : .hidden)
         .onChange(of: model.screen, initial: true) { _, screen in
             // Keep the screen awake while a game is on the TV.
             UIApplication.shared.isIdleTimerDisabled = screen != .setup
         }
-        .background { TVAccessoryRegistrar() }
+        .background { if !tvCopy { TVAccessoryRegistrar() } }
     }
 }
 
@@ -66,17 +70,24 @@ struct RoomRootView: View {
     let model: AppModel
 
     var body: some View {
-        ZStack {
-            BackgroundView()
-            switch model.screen {
-            case .setup: RoomIdleView().transition(.opacity)
-            case .splash: SplashView(model: model, role: .room).transition(.opacity)
-            case .game: GameView(model: model, role: .room).transition(.opacity)
-            case .tiebreaker: TiebreakerView(model: model, role: .room).transition(.opacity)
-            case .end: EndView(model: model, role: .room).transition(.opacity)
+        Group {
+            if model.preferMirror {
+                RootView(model: model, tvCopy: true)
+            } else {
+                ZStack {
+                    BackgroundView()
+                    switch model.screen {
+                    case .setup: RoomIdleView().transition(.opacity)
+                    case .splash: SplashView(model: model, role: .room).transition(.opacity)
+                    case .game: GameView(model: model, role: .room).transition(.opacity)
+                    case .scorecard: ScorecardView(model: model, role: .room).transition(.opacity)
+                    case .tiebreaker: TiebreakerView(model: model, role: .room).transition(.opacity)
+                    case .end: EndView(model: model, role: .room).transition(.opacity)
+                    }
+                }
+                .animation(.easeInOut(duration: 0.25), value: model.screen)
             }
         }
-        .animation(.easeInOut(duration: 0.25), value: model.screen)
         .preferredColorScheme(.dark)
     }
 }

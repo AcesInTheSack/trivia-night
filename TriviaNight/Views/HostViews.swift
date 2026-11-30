@@ -65,10 +65,11 @@ struct HostGameView: View {
                         Text("ANSWER").font(Theme.body(12, .bold)).tracking(2).foregroundStyle(Theme.teal.opacity(0.8))
                         Text(q.answer).font(Theme.body(19, .semibold)).foregroundStyle(Theme.teal)
                     }
-                    Label(model.revealed ? "Answer is showing on the TV" : "Answer is hidden on the TV",
-                          systemImage: model.revealed ? "eye" : "eye.slash")
+                    Label(!model.showAnswers ? "Answers stay off the TV until the scorecard"
+                          : (model.revealed ? "Answer is showing on the TV" : "Answer is hidden on the TV"),
+                          systemImage: model.showAnswers && model.revealed ? "eye" : "eye.slash")
                         .font(Theme.body(13, .medium))
-                        .foregroundStyle(model.revealed ? Theme.teal : Theme.dim)
+                        .foregroundStyle(model.showAnswers && model.revealed ? Theme.teal : Theme.dim)
                 }
             }
         }
@@ -89,39 +90,35 @@ struct HostGameView: View {
         }
     }
 
-    @ViewBuilder
     private var scoringCard: some View {
         HostCard {
             VStack(alignment: .leading, spacing: 10) {
                 HStack {
-                    Text("Scoring").font(Theme.display(18, .bold)).foregroundStyle(Theme.text)
+                    Text(model.rounds.count > 1 ? "Round \(model.currentRound + 1) of \(model.rounds.count)" : "Scoring")
+                        .font(Theme.display(18, .bold)).foregroundStyle(Theme.text)
                     Spacer()
                     Button("Scores") { sheet = .scores }
                         .font(Theme.body(14, .semibold))
                         .foregroundStyle(Theme.amber)
                         .buttonStyle(.borderless)
                 }
-                if model.teams.isEmpty {
-                    Text("No teams in this game. Add teams from Scores to keep score here.")
-                        .font(Theme.body(14)).foregroundStyle(Theme.muted)
-                } else if !model.revealed {
-                    Text("Show the answer, then tap each team that got it right.")
-                        .font(Theme.body(14)).foregroundStyle(Theme.muted)
-                    leaderLine
-                } else {
-                    TeamAwardRow(model: model, size: 16)
-                    leaderLine
+                let left = model.currentRoundRange.upperBound - model.index - 1
+                Text(left == 0
+                     ? (model.scorecardAtRoundEnd ? "Last question of the round. Next brings up the scorecard." : "Last question.")
+                     : "\(left) more \(left == 1 ? "question" : "questions") before the scorecard.")
+                    .font(Theme.body(14)).foregroundStyle(Theme.muted)
+                if !model.teams.isEmpty {
+                    Button("Grade this round so far") { model.openScorecard() }
+                        .font(Theme.body(14, .semibold))
+                        .foregroundStyle(Theme.teal)
+                        .buttonStyle(.borderless)
+                    if let top = model.standings.first {
+                        Text("Leading: \(top.team.name), \(top.score)")
+                            .font(Theme.body(13, .medium))
+                            .foregroundStyle(Theme.dim)
+                    }
                 }
             }
-        }
-    }
-
-    @ViewBuilder
-    private var leaderLine: some View {
-        if let top = model.standings.first {
-            Text("Leading: \(top.team.name), \(top.score)")
-                .font(Theme.body(13, .medium))
-                .foregroundStyle(Theme.dim)
         }
     }
 
@@ -203,7 +200,7 @@ struct ScoresView: View {
                             .buttonStyle(PrimaryButtonStyle(size: 18))
                             .keyboardShortcut(.escape, modifiers: [])
                     }
-                    if model.externalDisplayConnected {
+                    if model.hostScreenActive {
                         Toggle(isOn: Binding(get: { model.showScoresOnTV }, set: { model.showScoresOnTV = $0 })) {
                             Label("Show the scores on the TV", systemImage: "tv")
                                 .font(Theme.body(16, .semibold))
@@ -216,7 +213,7 @@ struct ScoresView: View {
                     ScrollView {
                         VStack(spacing: 10) {
                             if model.teams.isEmpty {
-                                Text("No teams yet. Add one below and start keeping score from the next answer.")
+                                Text("No teams yet. Add one below and it can be checked off on the next scorecard.")
                                     .font(Theme.body(17))
                                     .foregroundStyle(Theme.muted)
                                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -470,8 +467,9 @@ struct EditGameView: View {
                             .opacity(draft.random ? 0.35 : 1)
                     }
 
-                    section("Timer") {
+                    section("Timer and answers") {
                         TimerControl(seconds: $draft.timerSeconds)
+                        ShowAnswersToggle(isOn: $draft.showAnswers)
                     }
 
                     previewNote

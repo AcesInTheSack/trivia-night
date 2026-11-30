@@ -210,6 +210,12 @@ struct GameSettings: Equatable, Codable {
     var timerSeconds: Int = 30
     /// Random mix: ignores categories and difficulty, keeps count and timer.
     var random: Bool = false
+    /// Questions per round. The scorecard comes up at the end of each round. 0 = the whole game is one round.
+    var roundLength: Int = 10
+    /// Whether the slides have a Show Answer button. Off: answers come out on the scorecard at the end of the round.
+    var showAnswers: Bool = true
+
+    static let roundChoices = [0, 5, 10, 15, 20]
 
     static let timerRange = 10...120
     static let difficultyRange = 1...10
@@ -226,6 +232,9 @@ struct GameSettings: Equatable, Codable {
         categoryDifficulty = try c.decodeIfPresent([String: Int].self, forKey: .categoryDifficulty) ?? [:]
         timerSeconds = try c.decodeIfPresent(Int.self, forKey: .timerSeconds) ?? 30
         random = try c.decodeIfPresent(Bool.self, forKey: .random) ?? false
+        // Games saved by 2.0 had no rounds: treat the whole game as one round.
+        roundLength = try c.decodeIfPresent(Int.self, forKey: .roundLength) ?? 0
+        showAnswers = try c.decodeIfPresent(Bool.self, forKey: .showAnswers) ?? true
     }
 
     func difficulty(for category: String) -> Int {
@@ -302,17 +311,33 @@ enum GameBuilder {
                 if da != db { return da < db }
                 return a.offset < b.offset
             }.map(\.element)
-            // Preference: unplayed and no clash, then unplayed even if it clashes (a repeat is
-            // worse than a shared answer), then played without a clash, then anything.
+            // Each slot gets its own target near the chosen level (see spreadTarget), so point values
+            // vary. For each slot: unplayed before played (a repeat is worse than anything else),
+            // then no clash before clash, then the closest difficulty.
             let want = perCategory[cat.name, default: 0]
-            var chosen: [Question] = []
-            let tiers = [ranked.filter { !used.contains($0.id) }, ranked.filter { used.contains($0.id) }]
-            for tier in tiers where chosen.count < want {
-                var skipped: [Question] = []
-                for q in tier where chosen.count < want {
-                    if tracker.clashes(q) { skipped.append(q) } else { chosen.append(q); tracker.add(q) }
+            var buckets: [[[Question]]] = Array(repeating: Array(repeating: [], count: 11), count: 2)
+            for q in ranked where (1...10).contains(q.difficulty) {
+                buckets[used.contains(q.id) ? 1 : 0][q.difficulty].append(q)
+            }
+            func take(near t: Int) -> Question? {
+                for tier in 0..<2 {
+                    for allowClash in [false, true] {
+                        for dist in 0...9 {
+                            for d in Set([t - dist, t + dist]).sorted() where (1...10).contains(d) {
+                                if let i = buckets[tier][d].firstIndex(where: { allowClash || !tracker.clashes($0) }) {
+                                    return buckets[tier][d].remove(at: i)
+                                }
+                            }
+                        }
+                    }
                 }
-                for q in skipped where chosen.count < want { chosen.append(q); tracker.add(q) }
+                return nil
+            }
+            var chosen: [Question] = []
+            for _ in 0..<want {
+                guard let q = take(near: spreadTarget(target, using: &rng)) else { break }
+                chosen.append(q)
+                tracker.add(q)
             }
             picks[cat.name] = chosen.shuffled(using: &rng)
         }
@@ -330,6 +355,22 @@ enum GameBuilder {
             }
         }
         return out
+    }
+
+    /// A target difficulty near the host's choice: about 40% right on it, 20% one step to either
+    /// side, 10% two steps to either side (kept within 1-10). Points equal difficulty, so a game set
+    /// to 5 has mostly 4-, 5- and 6-point questions with a few 3s and 7s.
+    static func spreadTarget<R: RandomNumberGenerator>(_ level: Int, using rng: inout R) -> Int {
+        let roll = Double.random(in: 0..<1, using: &rng)
+        let offset: Int
+        switch roll {
+        case ..<0.4: offset = 0
+        case ..<0.6: offset = -1
+        case ..<0.8: offset = 1
+        case ..<0.9: offset = -2
+        default: offset = 2
+        }
+        return min(10, max(1, level + offset))
     }
 
     /// Random mix.

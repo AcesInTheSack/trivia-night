@@ -2,7 +2,7 @@ import Foundation
 import Observation
 
 enum Screen: Equatable {
-    case setup, splash, game, tiebreaker, end
+    case setup, splash, game, scorecard, tiebreaker, end
 }
 
 /// What happens if an Edit Game change is applied: how many questions are still to come,
@@ -20,14 +20,20 @@ final class AppModel {
     /// The one model both screens share: the host's device and the TV.
     static var shared = AppModel()
 
-    let bank: QuestionBank
+    /// Built-in questions plus the host's own, merged by category.
+    private(set) var bank: QuestionBank
+    let builtIn: QuestionBank
     let history: PlayHistory
     let store: SavedGamesStore
+    let customStore: CustomQuestionStore
     var settings = GameSettings()
     var screen: Screen = .setup
 
-    /// Teams for the next game, prefilled from the names saved on the device.
-    var roster: [Team]
+    /// Teams for the next game: the current venue's regulars (or the no-venue list).
+    var roster: [Team] {
+        _ = savedVersion
+        return store.roster.map { Team(id: $0.id, name: $0.name) }
+    }
 
     private(set) var session: GameSession?
     private(set) var game: [Question] = []
@@ -54,12 +60,14 @@ final class AppModel {
     init(bank: QuestionBank = .loadBundled(),
          history: PlayHistory = PlayHistory(),
          store: SavedGamesStore = SavedGamesStore(),
+         customStore: CustomQuestionStore = CustomQuestionStore(),
          now: @escaping () -> Date = Date.init) {
-        self.bank = bank
+        self.builtIn = bank
+        self.bank = bank.merging(customStore.questions)
         self.history = history
         self.store = store
+        self.customStore = customStore
         self.now = now
-        roster = store.roster.map { Team(name: $0) }
         let defaults = ["History", "Science", "Pop Culture", "Movies & Entertainment"]
         settings.selected = Set(defaults.filter { bank.category(named: $0) != nil })
         resumeOffer = store.active
@@ -119,45 +127,110 @@ final class AppModel {
         settings.categoryDifficulty[name] = value
     }
 
-    // MARK: Teams (setup)
+    // MARK: Venues and teams (setup)
 
+    var venues: [Venue] { _ = savedVersion; return store.venues }
+    var currentVenue: Venue? { _ = savedVersion; return store.currentVenue }
+
+    func addVenue(_ name: String) {
+        store.addVenue(name)
+        savedVersion += 1
+    }
+
+    func selectVenue(_ id: UUID?) {
+        store.selectVenue(id)
+        savedVersion += 1
+    }
+
+    func renameVenue(_ id: UUID, to name: String) {
+        store.renameVenue(id, to: name)
+        savedVersion += 1
+    }
+
+    func deleteVenue(_ id: UUID) {
+        store.deleteVenue(id)
+        savedVersion += 1
+    }
+
+    /// Adds a team to tonight's list. A name that matches a team already played anywhere
+    /// (ignoring case) reuses that team, so its history carries over.
     func addRosterTeam(_ name: String) {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
-        roster.append(Team(name: trimmed))
-        saveRoster()
+        addKnownTeamToRoster(store.team(named: trimmed).id)
+    }
+
+    func addKnownTeamToRoster(_ id: UUID) {
+        var ids = roster.map(\.id)
+        guard !ids.contains(id), store.knownTeam(id) != nil else { return }
+        ids.append(id)
+        store.setRosterIDs(ids)
+        savedVersion += 1
+    }
+
+    /// Teams played before, anywhere, whose names match what the host is typing, most recent first.
+    func teamSuggestions(for text: String) -> [TeamSuggestion] {
+        _ = savedVersion
+        let key = SavedGamesStore.nameKey(text)
+        guard key.count >= 2 else { return [] }
+        let onList = Set(roster.map(\.id))
+        let matches = store.knownTeams.filter { t in
+            let n = SavedGamesStore.nameKey(t.name)
+            return !onList.contains(t.id) && (n.hasPrefix(key) || n.contains(" " + key) || (key.count >= 3 && n.contains(key)))
+        }
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.dateFormat = "MMM d"
+        return matches
+            .sorted { ($0.lastPlayedAt ?? .distantPast) > ($1.lastPlayedAt ?? .distantPast) }
+            .prefix(5)
+            .map { t in
+                let detail: String
+                if let d = t.lastPlayedAt {
+                    detail = "Last played " + (t.lastVenueName.map { "at \($0), " } ?? "") + f.string(from: d)
+                } else {
+                    detail = "Saved team, not played yet"
+                }
+                return TeamSuggestion(team: t, detail: detail)
+            }
     }
 
     func renameRosterTeam(_ id: UUID, to name: String) {
-        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty, let i = roster.firstIndex(where: { $0.id == id }) else { return }
-        roster[i].name = trimmed
-        saveRoster()
+        store.renameTeam(id, to: name)
+        savedVersion += 1
     }
 
     func removeRosterTeam(_ id: UUID) {
-        roster.removeAll { $0.id == id }
-        saveRoster()
+        store.setRosterIDs(roster.map(\.id).filter { $0 != id })
+        savedVersion += 1
     }
 
     func moveRosterTeams(from source: IndexSet, to destination: Int) {
         // Same behavior as Array.move(fromOffsets:toOffset:), without needing SwiftUI here.
-        let moving = source.sorted().map { roster[$0] }
-        var rest = roster.enumerated().filter { !source.contains($0.offset) }.map(\.element)
+        let list = roster
+        let moving = source.sorted().map { list[$0] }
+        var rest = list.enumerated().filter { !source.contains($0.offset) }.map(\.element)
         let insertAt = destination - source.filter { $0 < destination }.count
         rest.insert(contentsOf: moving, at: max(0, min(insertAt, rest.count)))
-        roster = rest
-        saveRoster()
+        store.setRosterIDs(rest.map(\.id))
+        savedVersion += 1
     }
 
     func clearRoster() {
-        roster = []
-        saveRoster()
+        store.setRosterIDs([])
+        savedVersion += 1
     }
 
-    private func saveRoster() {
-        store.setRoster(roster.map(\.name))
+    // MARK: Host mode
+
+    /// Host chose to show the full screen on the TV even when it could have its own picture.
+    var preferMirror: Bool {
+        get { _ = savedVersion; return store.preferMirror }
+        set { store.setPreferMirror(newValue); savedVersion += 1 }
     }
+
+    /// The device is the private host screen: a TV has its own window and the host didn't choose mirroring.
+    var hostScreenActive: Bool { externalDisplayConnected && !preferMirror }
 
     // MARK: Game flow
 
@@ -167,7 +240,9 @@ final class AppModel {
         let avoid = history.played.union(usedLastGame)
         let picked = GameBuilder.build(bank: bank, settings: settings, avoiding: avoid, rng: &rng)
         usedLastGame = Set(picked.map(\.id))
-        let s = GameSession(settings: settings, questionIDs: picked.map(\.id), teams: roster, now: now())
+        var s = GameSession(settings: settings, questionIDs: picked.map(\.id), teams: roster, now: now())
+        s.venueID = currentVenue?.id
+        s.venueName = currentVenue?.name
         load(s, announce: false)
         persist()
         store.setActive(s.id)
@@ -178,8 +253,9 @@ final class AppModel {
     func playAgain() {
         if let s = session {
             settings = s.settings
-            roster = s.teams.map { Team(name: $0.name) }
-            saveRoster()
+            if s.venueID != currentVenue?.id { store.selectVenue(s.venueID) }
+            store.setRosterIDs(s.teams.map { store.team(named: $0.name).id })
+            savedVersion += 1
         }
         startGame()
     }
@@ -189,6 +265,7 @@ final class AppModel {
         s.phase = .playing
         s.index = 0
         session = s
+        store.markPlayed(s.teams.map(\.id), venueName: s.venueName, at: now())
         presentSlide()
         screen = .game
     }
@@ -241,7 +318,9 @@ final class AppModel {
     func next() {
         guard screen == .game else { return }
         lockCurrent()
-        if index + 1 >= game.count {
+        if index == currentRoundRange.upperBound - 1 && scorecardAtRoundEnd {
+            beginGrading(round: currentRound)
+        } else if index + 1 >= game.count {
             finishQuestions()
         } else {
             session?.index += 1
@@ -278,27 +357,110 @@ final class AppModel {
         store.setActive(session?.id)
     }
 
-    // MARK: Scoring
+    // MARK: Rounds and the scorecard
 
-    var canAward: Bool {
-        guard screen == .game, revealed, let q = current, let s = session else { return false }
-        return !s.locked.contains(q.id)
+    private var roundLength: Int {
+        let n = session?.settings.roundLength ?? settings.roundLength
+        return n > 0 ? n : max(1, game.count)
     }
 
-    func isAwarded(_ teamID: UUID) -> Bool {
-        guard let q = current else { return false }
-        return session?.isAwarded(teamID, question: q.id) ?? false
+    /// Question index ranges for each round.
+    var rounds: [Range<Int>] {
+        guard !game.isEmpty else { return [] }
+        return stride(from: 0, to: game.count, by: roundLength).map { $0..<min($0 + roundLength, game.count) }
     }
 
-    /// After Show Answer, tap a team that got it right; tap again to undo. Moving on locks it in.
-    func toggleAward(_ teamID: UUID) {
-        guard canAward, let q = current, var s = session else { return }
-        var ids = s.awards[q.id] ?? []
+    var currentRound: Int { min(index / roundLength, max(0, rounds.count - 1)) }
+    var currentRoundRange: Range<Int> { rounds.indices.contains(currentRound) ? rounds[currentRound] : 0..<game.count }
+    var showAnswers: Bool { session?.settings.showAnswers ?? settings.showAnswers }
+
+    /// The scorecard comes up at each round's end when there are teams to grade,
+    /// or when the slides hide answers (so the room still hears them).
+    var scorecardAtRoundEnd: Bool { !teams.isEmpty || !showAnswers }
+
+    var gradingRound: Int? { session?.gradingRound }
+
+    /// Questions on the scorecard: the round's questions, or only those reached so far when the
+    /// scorecard was opened from the menu partway through.
+    var gradingQuestions: [Question] {
+        guard let r = gradingRound, rounds.indices.contains(r) else { return [] }
+        var range = rounds[r]
+        if let back = session?.gradingReturnIndex, range.contains(back) {
+            range = range.lowerBound..<(back + 1)
+        } else if session?.gradingFinishes == true, range.contains(index) {
+            range = range.lowerBound..<(index + 1)
+        }
+        return Array(game[range])
+    }
+
+    /// End of a round: the scorecard. The host reads the answers and checks off each team that got each one.
+    func beginGrading(round: Int, returnTo returnIndex: Int? = nil, finishing: Bool = false) {
+        guard session != nil, rounds.indices.contains(round) else { return }
+        session?.phase = .grading
+        session?.gradingRound = round
+        session?.gradingReturnIndex = returnIndex
+        session?.gradingFinishes = finishing ? true : nil
+        timerStartedAt = nil
+        screen = .scorecard
+        persist()
+    }
+
+    /// From the game menu: grade what's been played of the current round, then come back.
+    func openScorecard() {
+        guard screen == .game else { return }
+        beginGrading(round: currentRound, returnTo: index)
+    }
+
+    func isGraded(_ teamID: UUID, _ qid: String) -> Bool {
+        session?.isAwarded(teamID, question: qid) ?? false
+    }
+
+    func toggleGrade(_ teamID: UUID, _ qid: String) {
+        guard screen == .scorecard, gradingQuestions.contains(where: { $0.id == qid }), var s = session,
+              s.teams.contains(where: { $0.id == teamID }) else { return }
+        var ids = s.awards[qid] ?? []
         if let i = ids.firstIndex(of: teamID) { ids.remove(at: i) } else { ids.append(teamID) }
-        s.awards[q.id] = ids.isEmpty ? nil : ids
+        s.awards[qid] = ids.isEmpty ? nil : ids
         session = s
         persist()
     }
+
+    /// Points a team earned on this scorecard.
+    func roundScore(_ teamID: UUID) -> Int {
+        gradingQuestions.filter { isGraded(teamID, $0.id) }.reduce(0) { $0 + $1.points }
+    }
+
+    /// Done grading: on to the next round, back to where the host was, or the wrap-up.
+    func finishGrading() {
+        guard screen == .scorecard, let s = session, let r = s.gradingRound else { return }
+        let back = s.gradingReturnIndex
+        let finishing = s.gradingFinishes == true
+        session?.gradingRound = nil
+        session?.gradingReturnIndex = nil
+        session?.gradingFinishes = nil
+        if finishing || (back == nil && r >= rounds.count - 1) {
+            finishQuestions()
+            return
+        }
+        let nextIndex = back ?? rounds[r + 1].lowerBound
+        session?.phase = .playing
+        session?.index = nextIndex
+        presentSlide()
+        screen = .game
+    }
+
+    /// "Finish game now": grade what's been played of this round first, when there's anything to grade.
+    func finishGameNow() {
+        guard screen == .game else { finishQuestions(); return }
+        lockCurrent()
+        if scorecardAtRoundEnd {
+            beginGrading(round: currentRound, finishing: true)
+        } else {
+            finishQuestions()
+        }
+    }
+
+    // MARK: Scoring
 
     func adjust(_ teamID: UUID, by delta: Int) {
         guard var s = session else { return }
@@ -310,8 +472,11 @@ final class AppModel {
 
     func addTeamToGame(_ name: String) {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty, session != nil else { return }
-        session?.teams.append(Team(name: trimmed))
+        guard !trimmed.isEmpty, let s = session else { return }
+        let known = store.team(named: trimmed)
+        guard !s.teams.contains(where: { $0.id == known.id }) else { return }
+        session?.teams.append(Team(id: known.id, name: known.name))
+        store.markPlayed([known.id], venueName: s.venueName, at: now())
         persist()
     }
 
@@ -319,6 +484,7 @@ final class AppModel {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, let i = session?.teams.firstIndex(where: { $0.id == id }) else { return }
         session?.teams[i].name = trimmed
+        store.renameTeam(id, to: trimmed)
         persist()
     }
 
@@ -446,6 +612,7 @@ final class AppModel {
         let old = s.settings
         var updated = new
         updated.questionCount = old.questionCount
+        updated.roundLength = old.roundLength
         s.settings = updated
         if updated.picksDifferently(from: old) {
             let keep = Array(game.prefix(index + 1))
@@ -495,6 +662,7 @@ final class AppModel {
         switch s.phase {
         case .splash: screen = .splash
         case .playing: screen = game.isEmpty ? .setup : .game
+        case .grading: screen = game.isEmpty ? .setup : .scorecard
         case .tiebreaker: screen = currentTiebreaker == nil ? .game : .tiebreaker
         case .finished: screen = .end
         }
@@ -556,6 +724,55 @@ final class AppModel {
         savedVersion += 1
     }
 
+    // MARK: Your questions
+
+    var customQuestions: [CustomQuestion] { _ = customVersion; return customStore.questions }
+    private(set) var customVersion = 0
+
+    func previewImport(_ text: String) -> ImportPreview {
+        let existing = Set(bank.categories.flatMap(\.questions).map { Clash.normalize($0.text) })
+        return QuestionImporter.preview(text, existingTexts: existing, now: now())
+    }
+
+    /// Saves the previewed questions and selects their categories for the next game.
+    func commitImport(_ preview: ImportPreview) {
+        guard !preview.questions.isEmpty else { return }
+        customStore.add(preview.questions)
+        rebuildBank()
+        if !settings.random { settings.selected.formUnion(preview.categories) }
+        clampCount()
+    }
+
+    /// Adds a question, or replaces one when `replacing` is its old ID.
+    func saveCustomQuestion(_ q: CustomQuestion, replacing oldID: String? = nil) {
+        guard !q.text.isEmpty, !q.answer.isEmpty else { return }
+        if let oldID { customStore.replace(oldID, with: q) } else { customStore.add([q]) }
+        rebuildBank()
+        if !settings.random { settings.selected.insert(q.category) }
+        clampCount()
+    }
+
+    func deleteCustomQuestions(_ ids: Set<String>) {
+        customStore.delete(ids)
+        rebuildBank()
+        let names = Set(bank.categories.map(\.name))
+        settings.selected = settings.selected.filter { names.contains($0) }
+        clampCount()
+    }
+
+    /// Category names the host's questions use, for the add/edit form.
+    var customCategoryNames: [String] {
+        _ = customVersion
+        let mine = Set(customStore.questions.map(\.category))
+        return Array(mine.union([CustomQuestion.defaultCategory])).sorted()
+    }
+
+    private func rebuildBank() {
+        bank = builtIn.merging(customStore.questions)
+        customVersion += 1
+        historyVersion += 1
+    }
+
     // MARK: Play history
 
     var totalQuestions: Int { bank.totalQuestions }
@@ -582,29 +799,51 @@ final class AppModel {
 
     // MARK: Screenshot / demo support (used by CI to capture screens)
 
+    /// Fills tonight's list with demo teams (in-memory store only).
+    private func demoRoster(_ names: [String]) {
+        clearRoster()
+        for n in names { addRosterTeam(n) }
+    }
+
+    private func demoGrade(_ pattern: (Int, Int) -> Bool) {
+        for (i, q) in gradingQuestions.enumerated() {
+            for (j, t) in teams.enumerated() where pattern(i, j) { toggleGrade(t.id, q.id) }
+        }
+    }
+
     func applyDemo(_ name: String) {
         resetHistory()
         selectAll()
         settings.questionCount = 20
+        settings.roundLength = 10
         let demoTeams = ["Quizzly Bears", "Les Quizérables", "Trivia Newton-John", "The Know-It-Ales"]
-        demoPanel = ["scores", "saved", "room", "teams"].contains(name) ? name : nil
-        if ["splash", "scores", "host", "room", "teams", "answer", "end", "tiebreaker"].contains(name) {
-            roster = demoTeams.map { Team(name: $0) }
-        }
-        if name == "teams" || name == "setup" || name == "saved" {
-            if name == "saved" {
-                roster = demoTeams.map { Team(name: $0) }
-                startGame(); startMatch()
-                for i in 0..<11 {
-                    reveal()
-                    for (j, t) in teams.enumerated() where j <= (i * 5) % 4 { toggleAward(t.id) }
-                    next()
-                }
-                renameCurrent("Tuesday league at the Brew Pub, week 3")
-                pauseAndSave()
+        demoPanel = ["scores", "saved", "room", "teams", "questions"].contains(name) ? name : nil
+
+        // Two venues with history, so team suggestions have something to show.
+        addVenue("Elks Lodge")
+        demoRoster(["Harlem Globetrotters", "Quizzly Bears"])
+        store.markPlayed(roster.map(\.id), venueName: "Elks Lodge", at: now().addingTimeInterval(-8 * 86_400))
+        addVenue("Brew Pub")
+        if name != "setup" { demoRoster(demoTeams) } else { clearRoster() }
+
+        switch name {
+        case "setup", "teams", "questions":
+            if name == "questions" {
+                let csv = QuestionImporter.template
+                commitImport(previewImport(csv))
             }
             screen = .setup
             return
+        case "saved":
+            startGame(); startMatch()
+            for _ in 0..<10 { next() }
+            demoGrade { i, j in j <= (i * 5) % 4 }
+            finishGrading()
+            renameCurrent("Tuesday league at the Brew Pub, week 3")
+            pauseAndSave()
+            screen = .setup
+            return
+        default: break
         }
         startGame()
         switch name {
@@ -613,34 +852,31 @@ final class AppModel {
         case "timeup": startMatch(); timerStartedAt = now().addingTimeInterval(-Double(timerSeconds) - 0.5)
         case "answer", "host", "room":
             startMatch()
-            for i in 0..<6 {
-                reveal()
-                for (j, t) in teams.enumerated() where (i + j) % 3 != 0 { toggleAward(t.id) }
-                next()
-            }
+            for _ in 0..<6 { next() }
             reveal()
-            toggleAward(teams[0].id)
             if name == "host" { externalDisplayConnected = true }
             if name == "room" { session?.revealed = false; startTimer() }
-        case "scores":
+        case "scorecard", "scores":
             startMatch()
-            for i in 0..<9 {
-                reveal()
-                for (j, t) in teams.enumerated() where j <= (i * 3) % 4 { toggleAward(t.id) }
-                next()
-            }
+            for _ in 0..<10 { next() }
+            demoGrade { i, j in j <= (i * 3) % 4 && (i + j) % 5 != 0 }
+            if name == "scores" { finishGrading() }
         case "tiebreaker":
             settings.questionCount = 2
             startGame(); startMatch()
-            reveal(); toggleAward(teams[0].id); toggleAward(teams[1].id)
             next(); next()
+            if let q = gradingQuestions.first { toggleGrade(teams[0].id, q.id); toggleGrade(teams[1].id, q.id) }
+            finishGrading()
         case "end":
             startMatch()
-            for (i, _) in game.enumerated() {
-                reveal()
-                for (j, t) in teams.enumerated() where (i * 7 + j * 3) % 4 != 0 { toggleAward(t.id) }
-                if i == game.count - 1, let leader = standings.first { adjust(leader.team.id, by: 1) }
-                next()
+            while screen == .game || screen == .scorecard {
+                if screen == .scorecard {
+                    demoGrade { i, j in (i * 7 + j * 3) % 4 != 0 }
+                    if gradingRound == rounds.count - 1, let leader = standings.first { adjust(leader.team.id, by: 1) }
+                    finishGrading()
+                } else {
+                    next()
+                }
             }
         default: screen = .setup
         }

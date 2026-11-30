@@ -37,7 +37,7 @@ struct SplashView: View {
                         .minimumScaleFactor(0.5)
                     Text(model.teams.isEmpty
                          ? "Grab your team, find a pen, and get ready. Answers show up only when the host reveals them."
-                         : "Find a pen and get ready. Answers show up only when the host reveals them, and every question is worth its difficulty in points.")
+                         : "Write your answers down as we go. We’ll check them at the end of each round, and every question is worth its difficulty in points.")
                         .font(Theme.body(26 * s))
                         .foregroundStyle(Theme.muted)
                         .multilineTextAlignment(.center)
@@ -145,11 +145,6 @@ struct GameView: View {
                     .padding(.top, 14 * s)
                 stage(s: s, compact: compact)
                 if role.showsControls {
-                    if !model.teams.isEmpty && model.revealed {
-                        TeamAwardRow(model: model, size: max(14, 18 * s))
-                            .padding(.bottom, max(10, 18 * s))
-                            .transition(.move(edge: .bottom).combined(with: .opacity))
-                    }
                     GameNavBar(model: model, s: s, compact: compact)
                 }
             }
@@ -203,7 +198,9 @@ struct GameView: View {
                 .id("q-\(model.index)")
                 .transition(.opacity)
 
-            AnswerReveal(answer: model.current?.answer ?? "", revealed: model.revealed, s: s, compact: compact)
+            if model.showAnswers {
+                AnswerReveal(answer: model.current?.answer ?? "", revealed: model.revealed, s: s, compact: compact)
+            }
         }
         .padding(.horizontal, compact ? 4 : 60 * s)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -284,6 +281,15 @@ struct GameNavBar: View {
     var s: CGFloat
     var compact: Bool
 
+    private var endsRound: Bool {
+        model.scorecardAtRoundEnd && model.index == model.currentRoundRange.upperBound - 1
+    }
+
+    private var nextLabel: String {
+        if endsRound { return model.teams.isEmpty ? "Answers" : "Scorecard" }
+        return model.isLast ? "Finish" : "Next"
+    }
+
     var body: some View {
         let fs = max(16, 22 * s)
         HStack(spacing: max(8, 16 * s)) {
@@ -297,16 +303,18 @@ struct GameNavBar: View {
 
             StartTimerButton(model: model, size: fs, compact: compact)
 
-            Button(model.revealed ? "Answer shown" : "Show Answer") { model.reveal() }
-                .buttonStyle(ShowButtonStyle(size: max(18, 28 * s), shown: model.revealed, compact: compact))
-                .disabled(model.revealed)
+            if model.showAnswers {
+                Button(model.revealed ? "Answer shown" : "Show Answer") { model.reveal() }
+                    .buttonStyle(ShowButtonStyle(size: max(18, 28 * s), shown: model.revealed, compact: compact))
+                    .disabled(model.revealed)
+            }
 
             Button { model.next() } label: {
-                Label(compact ? "" : (model.isLast ? "Finish" : "Next"), systemImage: "chevron.right")
+                Label(compact ? "" : nextLabel, systemImage: "chevron.right")
                     .labelStyle(NavLabelStyle(compact: compact, iconTrailing: true))
             }
-            .buttonStyle(NavButtonStyle(size: fs))
-            .accessibilityLabel(model.isLast ? "Finish" : "Next question")
+            .buttonStyle(NavButtonStyle(size: fs, accent: endsRound ? Theme.teal : nil))
+            .accessibilityLabel(nextLabel)
         }
     }
 }
@@ -328,44 +336,6 @@ struct StartTimerButton: View {
     }
 }
 
-/// After Show Answer, tap each team that got it right. Tap again to undo.
-struct TeamAwardRow: View {
-    let model: AppModel
-    var size: CGFloat = 18
-
-    var body: some View {
-        let points = model.current?.points ?? 0
-        VStack(spacing: size * 0.5) {
-            Text(model.canAward ? "Who got it? Tap each team for \(points) pts" : "Points locked in for this question")
-                .font(Theme.body(size * 0.75, .semibold))
-                .foregroundStyle(Theme.muted)
-            FlowLayout(spacing: size * 0.5) {
-                ForEach(model.teams) { team in
-                    let on = model.isAwarded(team.id)
-                    Button { model.toggleAward(team.id) } label: {
-                        HStack(spacing: size * 0.4) {
-                            Image(systemName: on ? "checkmark.circle.fill" : "circle")
-                            Text(team.name).lineLimit(1)
-                            if on { Text("+\(points)").fontWeight(.heavy) }
-                        }
-                        .font(Theme.body(size, .semibold))
-                        .foregroundStyle(on ? Theme.tealInk : Theme.text)
-                        .padding(.horizontal, size * 0.9)
-                        .padding(.vertical, size * 0.55)
-                        .background(Capsule().fill(on ? Theme.teal : Theme.surface))
-                        .overlay(Capsule().stroke(on ? Theme.teal : Theme.line, lineWidth: 1.5))
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(!model.canAward)
-                    .opacity(model.canAward || on ? 1 : 0.5)
-                    .accessibilityAddTraits(on ? .isSelected : [])
-                }
-            }
-        }
-        .frame(maxWidth: .infinity)
-    }
-}
-
 /// The game menu: scores, jump, edit, rename, pause, finish.
 struct GameMenu: View {
     let model: AppModel
@@ -378,6 +348,9 @@ struct GameMenu: View {
     var body: some View {
         Menu {
             Button { sheet = .scores } label: { Label(model.teams.isEmpty ? "Teams & scores" : "Scores", systemImage: "list.number") }
+            if !model.teams.isEmpty {
+                Button { model.openScorecard() } label: { Label("Grade this round so far", systemImage: "checklist") }
+            }
             Button { sheet = .jump } label: { Label("Jump to question…", systemImage: "arrow.right.to.line") }
             Button { sheet = .edit } label: { Label("Edit game…", systemImage: "slider.horizontal.3") }
             Button {
@@ -398,9 +371,11 @@ struct GameMenu: View {
         }
         .alert("Finish this game now?", isPresented: $confirmFinish) {
             Button("Keep playing", role: .cancel) {}
-            Button("Finish") { model.finishQuestions() }
+            Button("Finish") { model.finishGameNow() }
         } message: {
-            Text("Questions you haven’t reached are skipped, and the final standings go up. To stop for now and finish another time, use Pause & save instead.")
+            Text(model.teams.isEmpty
+                 ? "Questions you haven’t reached are skipped. To stop for now and finish another time, use Pause & save instead."
+                 : "Questions you haven’t reached are skipped. You’ll grade this round first, then the final standings go up. To stop for now and finish another time, use Pause & save instead.")
         }
         .alert("Rename this game", isPresented: $renaming) {
             TextField("Name", text: $newName)
@@ -568,7 +543,7 @@ struct TimeUpBorder: View {
     }
 
     private var answerShowing: Bool {
-        model.screen == .tiebreaker ? (model.tiebreak?.revealed ?? false) : model.revealed
+        model.screen == .tiebreaker ? (model.tiebreak?.revealed ?? false) : (model.showAnswers && model.revealed)
     }
 }
 

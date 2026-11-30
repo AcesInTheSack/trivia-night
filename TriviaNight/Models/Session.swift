@@ -1,14 +1,40 @@
 import Foundation
 
+/// A team in one game. The ID matches the team's entry in the known-teams list, so its history
+/// follows it from venue to venue.
 struct Team: Codable, Hashable, Identifiable {
     var id = UUID()
     var name: String
+}
+
+/// Every team the app has seen, at any venue.
+struct KnownTeam: Codable, Hashable, Identifiable {
+    var id = UUID()
+    var name: String
+    var lastPlayedAt: Date?
+    var lastVenueName: String?
+}
+
+/// A place the host runs trivia. Each venue keeps its own list of regular teams.
+struct Venue: Codable, Hashable, Identifiable {
+    var id = UUID()
+    var name: String
+    var teamIDs: [UUID] = []
+    var lastUsed: Date?
+}
+
+/// A team offered while the host types a name.
+struct TeamSuggestion: Identifiable, Equatable {
+    var id: UUID { team.id }
+    let team: KnownTeam
+    let detail: String       // "Last played at Brew Pub, Nov 21" or "New to the app"
 }
 
 /// Where a game stands. Saved with the game so it can be resumed later.
 enum SessionPhase: String, Codable {
     case splash      // built, not started
     case playing
+    case grading     // scorecard at the end of a round
     case tiebreaker
     case finished
 }
@@ -52,6 +78,15 @@ struct GameSession: Codable, Identifiable, Equatable {
     var tiebreakWinner: UUID?
     var coWinners = false
     var finishedAt: Date?
+    // Added in 2.1. Optional so games saved by 2.0 still load.
+    var venueID: UUID?
+    var venueName: String?
+    /// Round on the scorecard (0-based) while grading.
+    var gradingRound: Int?
+    /// When the scorecard was opened from the menu mid-round: the question to go back to.
+    var gradingReturnIndex: Int?
+    /// When the scorecard was opened by Finish game: finish after grading.
+    var gradingFinishes: Bool?
 
     init(name: String? = nil, settings: GameSettings, questionIDs: [String], teams: [Team], now: Date = Date()) {
         self.name = name ?? GameSession.defaultName(for: now)
@@ -120,7 +155,49 @@ final class SavedGamesStore {
     private struct File: Codable {
         var activeID: UUID?
         var sessions: [GameSession] = []
-        var roster: [String] = []
+        var knownTeams: [KnownTeam] = []
+        var venues: [Venue] = []
+        var currentVenueID: UUID?
+        /// Regular teams when no venue is picked.
+        var looseTeamIDs: [UUID] = []
+        var preferMirror = false
+
+        init() {}
+
+        enum CodingKeys: String, CodingKey {
+            case activeID, sessions, knownTeams, venues, currentVenueID, looseTeamIDs, preferMirror
+            case roster   // 2.0: plain team names
+        }
+
+        init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            activeID = try c.decodeIfPresent(UUID.self, forKey: .activeID)
+            sessions = try c.decodeIfPresent([GameSession].self, forKey: .sessions) ?? []
+            knownTeams = try c.decodeIfPresent([KnownTeam].self, forKey: .knownTeams) ?? []
+            venues = try c.decodeIfPresent([Venue].self, forKey: .venues) ?? []
+            currentVenueID = try c.decodeIfPresent(UUID.self, forKey: .currentVenueID)
+            looseTeamIDs = try c.decodeIfPresent([UUID].self, forKey: .looseTeamIDs) ?? []
+            preferMirror = try c.decodeIfPresent(Bool.self, forKey: .preferMirror) ?? false
+            // Bring 2.0's saved team names over as known teams on the no-venue list.
+            if let names = try c.decodeIfPresent([String].self, forKey: .roster), knownTeams.isEmpty {
+                for n in names {
+                    let t = KnownTeam(name: n)
+                    knownTeams.append(t)
+                    looseTeamIDs.append(t.id)
+                }
+            }
+        }
+
+        func encode(to encoder: Encoder) throws {
+            var c = encoder.container(keyedBy: CodingKeys.self)
+            try c.encodeIfPresent(activeID, forKey: .activeID)
+            try c.encode(sessions, forKey: .sessions)
+            try c.encode(knownTeams, forKey: .knownTeams)
+            try c.encode(venues, forKey: .venues)
+            try c.encodeIfPresent(currentVenueID, forKey: .currentVenueID)
+            try c.encode(looseTeamIDs, forKey: .looseTeamIDs)
+            try c.encode(preferMirror, forKey: .preferMirror)
+        }
     }
 
     static let finishedLimit = 50
@@ -157,7 +234,18 @@ final class SavedGamesStore {
 
     var sessions: [GameSession] { file.sessions }
     var activeID: UUID? { file.activeID }
-    var roster: [String] { file.roster }
+    var knownTeams: [KnownTeam] { file.knownTeams }
+    var venues: [Venue] { file.venues.sorted { ($0.lastUsed ?? .distantPast, $1.name) > ($1.lastUsed ?? .distantPast, $0.name) } }
+    var currentVenue: Venue? { file.currentVenueID.flatMap { id in file.venues.first { $0.id == id } } }
+    var preferMirror: Bool { file.preferMirror }
+
+    /// The regular teams for the current venue (or the no-venue list), in order.
+    var roster: [KnownTeam] {
+        let ids = currentVenue?.teamIDs ?? file.looseTeamIDs
+        return ids.compactMap { id in file.knownTeams.first { $0.id == id } }
+    }
+
+    func knownTeam(_ id: UUID) -> KnownTeam? { file.knownTeams.first { $0.id == id } }
 
     var active: GameSession? {
         guard let id = file.activeID else { return nil }
@@ -204,9 +292,90 @@ final class SavedGamesStore {
         save()
     }
 
-    func setRoster(_ names: [String]) {
-        file.roster = names
+    // MARK: Teams and venues
+
+    /// Replaces the current venue's (or the no-venue) team list.
+    func setRosterIDs(_ ids: [UUID]) {
+        if let vid = file.currentVenueID, let i = file.venues.firstIndex(where: { $0.id == vid }) {
+            file.venues[i].teamIDs = ids
+        } else {
+            file.looseTeamIDs = ids
+        }
         save()
+    }
+
+    /// Finds a known team by name (ignoring case and extra spaces) or creates one.
+    func team(named name: String) -> KnownTeam {
+        let key = SavedGamesStore.nameKey(name)
+        if let t = file.knownTeams.first(where: { SavedGamesStore.nameKey($0.name) == key }) { return t }
+        let t = KnownTeam(name: name.trimmingCharacters(in: .whitespacesAndNewlines))
+        file.knownTeams.append(t)
+        save()
+        return t
+    }
+
+    func renameTeam(_ id: UUID, to name: String) {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, let i = file.knownTeams.firstIndex(where: { $0.id == id }) else { return }
+        file.knownTeams[i].name = trimmed
+        save()
+    }
+
+    /// Records that these teams played tonight at this venue.
+    func markPlayed(_ ids: [UUID], venueName: String?, at date: Date) {
+        for id in ids {
+            if let i = file.knownTeams.firstIndex(where: { $0.id == id }) {
+                file.knownTeams[i].lastPlayedAt = date
+                file.knownTeams[i].lastVenueName = venueName
+            }
+        }
+        if let vid = file.currentVenueID, let i = file.venues.firstIndex(where: { $0.id == vid }) {
+            file.venues[i].lastUsed = date
+        }
+        save()
+    }
+
+    @discardableResult
+    func addVenue(_ name: String) -> Venue? {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return nil }
+        if let existing = file.venues.first(where: { SavedGamesStore.nameKey($0.name) == SavedGamesStore.nameKey(trimmed) }) {
+            file.currentVenueID = existing.id
+            save()
+            return existing
+        }
+        let v = Venue(name: trimmed)
+        file.venues.append(v)
+        file.currentVenueID = v.id
+        save()
+        return v
+    }
+
+    func selectVenue(_ id: UUID?) {
+        file.currentVenueID = id.flatMap { id in file.venues.contains { $0.id == id } ? id : nil }
+        save()
+    }
+
+    func renameVenue(_ id: UUID, to name: String) {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, let i = file.venues.firstIndex(where: { $0.id == id }) else { return }
+        file.venues[i].name = trimmed
+        save()
+    }
+
+    func deleteVenue(_ id: UUID) {
+        file.venues.removeAll { $0.id == id }
+        if file.currentVenueID == id { file.currentVenueID = nil }
+        save()
+    }
+
+    func setPreferMirror(_ on: Bool) {
+        file.preferMirror = on
+        save()
+    }
+
+    static func nameKey(_ s: String) -> String {
+        s.lowercased().split(whereSeparator: { $0.isWhitespace }).joined(separator: " ")
     }
 
     private func pruneFinished() {

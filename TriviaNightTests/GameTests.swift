@@ -62,7 +62,7 @@ final class GameTests: XCTestCase {
     }
 
     func testShownQuestionsAreNeverRepeatedUntilTheBankRunsOut() {
-        let model = AppModel(bank: smallBank(20), history: PlayHistory(url: nil), store: SavedGamesStore(url: nil))
+        let model = AppModel(bank: smallBank(20), history: PlayHistory(url: nil), store: SavedGamesStore(url: nil), customStore: CustomQuestionStore(url: nil))
         model.settings.selected = ["History", "Music"]   // 40 questions
         model.settings.questionCount = 10
         var seen = Set<String>()
@@ -80,7 +80,7 @@ final class GameTests: XCTestCase {
     }
 
     func testOnlyQuestionsActuallyShownCountAsPlayed() {
-        let model = AppModel(bank: bank, history: PlayHistory(url: nil), store: SavedGamesStore(url: nil))
+        let model = AppModel(bank: bank, history: PlayHistory(url: nil), store: SavedGamesStore(url: nil), customStore: CustomQuestionStore(url: nil))
         model.settings.questionCount = 10
         model.startGame()
         XCTAssertEqual(model.playedCount, 0, "building a game doesn't mark anything")
@@ -108,14 +108,14 @@ final class GameTests: XCTestCase {
         XCTAssertEqual(GameBuilder.build(bank: bank, settings: s, rng: &rng).count, available)
     }
 
-    func testDifficultyTargetsClosestQuestions() {
+    func testDifficultyStaysWithinTwoOfTheTarget() {
         var s = GameSettings()
         s.selected = ["Science"]
-        s.questionCount = 4
+        s.questionCount = 12
         s.difficulty = 10
         var rng = SeededRNG(seed: 7)
         let game = GameBuilder.build(bank: bank, settings: s, rng: &rng)
-        XCTAssertTrue(game.allSatisfy { $0.difficulty >= 9 })
+        XCTAssertTrue(game.allSatisfy { $0.difficulty >= 8 })
     }
 
     func testAdvancedPerCategoryDifficulty() {
@@ -126,8 +126,8 @@ final class GameTests: XCTestCase {
         s.categoryDifficulty = ["Science": 1, "History": 10]
         var rng = SeededRNG(seed: 3)
         let game = GameBuilder.build(bank: bank, settings: s, rng: &rng)
-        XCTAssertTrue(game.filter { $0.category == "Science" }.allSatisfy { $0.difficulty <= 2 })
-        XCTAssertTrue(game.filter { $0.category == "History" }.allSatisfy { $0.difficulty >= 9 })
+        XCTAssertTrue(game.filter { $0.category == "Science" }.allSatisfy { $0.difficulty <= 3 })
+        XCTAssertTrue(game.filter { $0.category == "History" }.allSatisfy { $0.difficulty >= 8 })
     }
 
     func testCategoriesAlternate() {
@@ -152,7 +152,7 @@ final class GameTests: XCTestCase {
     }
 
     func testAnswerIsHiddenOnEveryNavigation() {
-        let model = AppModel(bank: bank, history: PlayHistory(url: nil), store: SavedGamesStore(url: nil))
+        let model = AppModel(bank: bank, history: PlayHistory(url: nil), store: SavedGamesStore(url: nil), customStore: CustomQuestionStore(url: nil))
         model.startGame()
         model.startMatch()
         XCTAssertFalse(model.revealed)
@@ -165,7 +165,7 @@ final class GameTests: XCTestCase {
     }
 
     func testFlowReachesEndAndCanReview() {
-        let model = AppModel(bank: bank, history: PlayHistory(url: nil), store: SavedGamesStore(url: nil))
+        let model = AppModel(bank: bank, history: PlayHistory(url: nil), store: SavedGamesStore(url: nil), customStore: CustomQuestionStore(url: nil))
         model.settings.questionCount = 3
         model.startGame()
         XCTAssertEqual(model.screen, .splash)
@@ -182,7 +182,7 @@ final class GameTests: XCTestCase {
     }
 
     func testCountClampsWhenCategoriesChange() {
-        let model = AppModel(bank: smallBank(20), history: PlayHistory(url: nil), store: SavedGamesStore(url: nil))
+        let model = AppModel(bank: smallBank(20), history: PlayHistory(url: nil), store: SavedGamesStore(url: nil), customStore: CustomQuestionStore(url: nil))
         model.selectAll()
         model.setQuestionCount(200)
         XCTAssertEqual(model.settings.questionCount, 200)

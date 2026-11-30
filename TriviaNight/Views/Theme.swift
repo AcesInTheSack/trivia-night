@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 extension Color {
     init(hex: UInt32, opacity: Double = 1) {
@@ -149,12 +150,21 @@ struct CategoryIcon: View {
     }
 
     var body: some View {
-        Image(Self.assetName(name))
-            .renderingMode(.template)
-            .resizable()
-            .scaledToFit()
-            .frame(width: size, height: size)
-            .accessibilityHidden(true)
+        Group {
+            if UIImage(named: Self.assetName(name)) != nil {
+                Image(Self.assetName(name))
+                    .renderingMode(.template)
+                    .resizable()
+                    .scaledToFit()
+            } else {
+                // The host's own categories get a generic pencil icon.
+                Image(systemName: "pencil.circle")
+                    .resizable()
+                    .scaledToFit()
+            }
+        }
+        .frame(width: size, height: size)
+        .accessibilityHidden(true)
     }
 }
 
@@ -167,7 +177,9 @@ struct Wordmark: View {
                 .font(.system(size: size, weight: .bold))
                 .foregroundStyle(Theme.text)
                 .tracking(-size * 0.02)
+                .lineLimit(1)
             Text("BIG SCREEN")
+                .lineLimit(1)
                 .font(.system(size: size * 0.3, weight: .bold))
                 .tracking(size * 0.03)
                 .foregroundStyle(Theme.bg)

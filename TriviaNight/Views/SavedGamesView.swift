@@ -91,6 +91,7 @@ struct SavedGameRow: View {
                 .font(Theme.body(17, .semibold))
                 .foregroundStyle(Theme.text)
             HStack(spacing: 8) {
+                if let venue = game.venueName { Text(venue); Text("·") }
                 Text(progress)
                 Text("·")
                 Text(game.lastPlayedAt, format: .relative(presentation: .named))
@@ -111,6 +112,7 @@ struct SavedGameRow: View {
         switch game.phase {
         case .splash: return "Not started · \(game.questionIDs.count) questions"
         case .playing: return "Question \(game.index + 1) of \(game.questionIDs.count)"
+        case .grading: return "Grading a round"
         case .tiebreaker: return "In a tiebreaker"
         case .finished: return "\(game.questionIDs.count) questions"
         }
