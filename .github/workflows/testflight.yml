@@ -9,7 +9,7 @@ on:
 
 jobs:
   upload:
-    runs-on: macos-15
+    runs-on: xcode-27
     timeout-minutes: 45
     env:
       APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
@@ -30,10 +30,13 @@ jobs:
 
       - uses: actions/checkout@v4
 
-      - name: Use the newest Xcode 26
+      - name: Use the newest Xcode 27
         run: |
-          XCODE=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
-          if [ -z "$XCODE" ]; then echo "::error::No Xcode 26 on this runner"; ls -d /Applications/Xcode*.app; exit 1; fi
+          # Apple requires the iOS 27 SDK for uploads from April 2027, and iOS 27 only gives the
+          # app its own TV picture when built with it (scene accessory), so CI builds with Xcode 27.
+          XCODE=$(ls -d /Applications/Xcode_27*.app 2>/dev/null | grep -v beta | sort -V | tail -1)
+          [ -z "$XCODE" ] && XCODE=$(ls -d /Applications/Xcode_27*.app 2>/dev/null | sort -V | tail -1)
+          if [ -z "$XCODE" ]; then echo "::error::No Xcode 27 on this runner"; ls -d /Applications/Xcode*.app; exit 1; fi
           sudo xcode-select -s "$XCODE"
           xcodebuild -version
 

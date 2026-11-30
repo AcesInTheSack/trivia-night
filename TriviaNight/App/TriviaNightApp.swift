@@ -119,7 +119,7 @@ final class TVSceneDelegate: UIResponder, UIWindowSceneDelegate {
 }
 
 /// From iOS 27 the system only offers the TV scene to apps that register a scene accessory,
-/// so the host screen registers one. Builds against an older SDK skip this and use the scene role above.
+/// so the host screen registers one. iOS 26 and earlier offer the scene on their own (see AppDelegate).
 struct TVAccessoryRegistrar: UIViewControllerRepresentable {
     func makeUIViewController(context: Context) -> UIViewController { TVAccessoryViewController() }
     func updateUIViewController(_ uiViewController: UIViewController, context: Context) {}
@@ -132,12 +132,10 @@ final class TVAccessoryViewController: UIViewController {
         super.viewDidLoad()
         view.isUserInteractionEnabled = false
         view.backgroundColor = .clear
-        #if compiler(>=6.3)
         if #available(iOS 27.0, *) {
             let configuration = UISceneConfiguration(name: nil, sessionRole: .windowExternalDisplayNonInteractive)
             configuration.delegateClass = TVSceneDelegate.self
             registration = registerSceneAccessory(UISceneAccessory.externalNonInteractive(sceneConfiguration: configuration))
         }
-        #endif
     }
 }

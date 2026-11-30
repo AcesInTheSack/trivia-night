@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main, v2]
+    branches: [main, v2, v2.1]
   pull_request:
   workflow_dispatch:
 
@@ -15,15 +15,18 @@ concurrency:
 
 jobs:
   build-test:
-    runs-on: macos-15
+    runs-on: xcode-27
     timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
 
-      - name: Use the newest Xcode 26
+      - name: Use the newest Xcode 27
         run: |
-          XCODE=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
-          if [ -z "$XCODE" ]; then echo "::error::No Xcode 26 on this runner"; ls -d /Applications/Xcode*.app; exit 1; fi
+          # Apple requires the iOS 27 SDK for uploads from April 2027, and iOS 27 only gives the
+          # app its own TV picture when built with it (scene accessory), so CI builds with Xcode 27.
+          XCODE=$(ls -d /Applications/Xcode_27*.app 2>/dev/null | grep -v beta | sort -V | tail -1)
+          [ -z "$XCODE" ] && XCODE=$(ls -d /Applications/Xcode_27*.app 2>/dev/null | sort -V | tail -1)
+          if [ -z "$XCODE" ]; then echo "::error::No Xcode 27 on this runner"; ls -d /Applications/Xcode*.app; exit 1; fi
           sudo xcode-select -s "$XCODE"
           xcodebuild -version
 
@@ -49,7 +52,7 @@ jobs:
                       if x["name"].startswith(pref): return x
               return next(x for x in devs if x["name"].startswith(base))
           # App Store screenshot sizes: 6.9" iPhone (Pro Max) and 13" iPad Pro
-          iphone = pick(["iPhone 17 Pro Max", "iPhone 16 Pro Max", "iPhone 17 Pro", "iPhone 16 Pro"], "iPhone")
+          iphone = pick(["iPhone 18 Pro Max", "iPhone 17 Pro Max", "iPhone 16 Pro Max", "iPhone 17 Pro", "iPhone 16 Pro"], "iPhone")
           ipad = pick(["iPad Pro 13", "iPad Pro (13", "iPad Air 13", "iPad Pro"], "iPad")
           print(f"iphone={iphone['udid']}")
           print(f"ipad={ipad['udid']}")
