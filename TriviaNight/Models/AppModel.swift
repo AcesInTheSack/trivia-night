@@ -817,7 +817,7 @@ final class AppModel {
         settings.questionCount = 20
         settings.roundLength = 10
         let demoTeams = ["Quizzly Bears", "Les Quizérables", "Trivia Newton-John", "The Know-It-Ales"]
-        demoPanel = ["scores", "saved", "room", "teams", "questions"].contains(name) ? name : nil
+        demoPanel = ["saved", "room", "teams", "questions", "dashboard"].contains(name) ? name : nil
 
         // Two venues with history, so team suggestions have something to show.
         addVenue("Elks Lodge")
@@ -856,11 +856,11 @@ final class AppModel {
             reveal()
             if name == "host" { externalDisplayConnected = true }
             if name == "room" { session?.revealed = false; startTimer() }
-        case "scorecard", "scores":
+        case "scorecard", "dashboard":
             startMatch()
             for _ in 0..<10 { next() }
             demoGrade { i, j in j <= (i * 3) % 4 && (i + j) % 5 != 0 }
-            if name == "scores" { finishGrading() }
+            if name == "dashboard" { finishGrading(); next(); next() }
         case "tiebreaker":
             settings.questionCount = 2
             startGame(); startMatch()

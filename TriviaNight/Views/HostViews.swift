@@ -36,6 +36,7 @@ struct HostGameView: View {
         .overlay(TimeUpBorder(model: model, lineWidth: 8))
         .gameSheets(model: model, sheet: $sheet)
         .background { GameKeyboardShortcuts(model: model, sheet: $sheet) }
+        .onAppear { if model.demoPanel == "dashboard" { sheet = .dashboard } }
     }
 
     private var header: some View {
@@ -97,7 +98,7 @@ struct HostGameView: View {
                     Text(model.rounds.count > 1 ? "Round \(model.currentRound + 1) of \(model.rounds.count)" : "Scoring")
                         .font(Theme.display(18, .bold)).foregroundStyle(Theme.text)
                     Spacer()
-                    Button("Scores") { sheet = .scores }
+                    Button("Dashboard") { sheet = .dashboard }
                         .font(Theme.body(14, .semibold))
                         .foregroundStyle(Theme.amber)
                         .buttonStyle(.borderless)
@@ -175,131 +176,6 @@ struct TVBadgeLabelStyle: LabelStyle {
 }
 
 // MARK: - Scores
-
-/// Full-screen standings with the host's controls: +/− corrections, add or rename a team,
-/// and (with a second screen) put the scores up on the TV.
-struct ScoresView: View {
-    let model: AppModel
-    @Environment(\.dismiss) private var dismiss
-    @State private var newTeam = ""
-    @State private var renaming: Team?
-    @State private var renameText = ""
-
-    var body: some View {
-        ZStack {
-            BackgroundView()
-            GeometryReader { geo in
-                let s = scale(geo.size)
-                VStack(spacing: 18) {
-                    HStack {
-                        Text("Scores")
-                            .font(Theme.display(max(30, 54 * s), .heavy))
-                            .foregroundStyle(Theme.text)
-                        Spacer()
-                        Button("Done") { dismiss() }
-                            .buttonStyle(PrimaryButtonStyle(size: 18))
-                            .keyboardShortcut(.escape, modifiers: [])
-                    }
-                    if model.hostScreenActive {
-                        Toggle(isOn: Binding(get: { model.showScoresOnTV }, set: { model.showScoresOnTV = $0 })) {
-                            Label("Show the scores on the TV", systemImage: "tv")
-                                .font(Theme.body(16, .semibold))
-                                .foregroundStyle(Theme.text)
-                        }
-                        .tint(Theme.teal)
-                        .padding(14)
-                        .background(RoundedRectangle(cornerRadius: 14).fill(Theme.bg2))
-                    }
-                    ScrollView {
-                        VStack(spacing: 10) {
-                            if model.teams.isEmpty {
-                                Text("No teams yet. Add one below and it can be checked off on the next scorecard.")
-                                    .font(Theme.body(17))
-                                    .foregroundStyle(Theme.muted)
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                            }
-                            ForEach(model.standings) { row in
-                                scoreRow(row, s: s)
-                            }
-                            addTeamRow
-                                .padding(.top, 8)
-                        }
-                        .frame(maxWidth: 900)
-                        .frame(maxWidth: .infinity)
-                    }
-                    .scrollIndicators(.hidden)
-                }
-                .padding(.horizontal, max(18, 40 * s))
-                .padding(.vertical, max(16, 32 * s))
-            }
-        }
-        .preferredColorScheme(.dark)
-        .alert("Rename team", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
-            TextField("Team name", text: $renameText)
-            Button("Cancel", role: .cancel) {}
-            Button("Save") { if let t = renaming { model.renameGameTeam(t.id, to: renameText) } }
-        }
-    }
-
-    private func scoreRow(_ row: Standing, s: CGFloat) -> some View {
-        let size = max(18, 30 * s)
-        return HStack(spacing: 14) {
-            Text("\(row.rank)")
-                .font(Theme.display(size * 0.8, .heavy))
-                .foregroundStyle(row.rank == 1 ? Theme.amberInk : Theme.muted)
-                .frame(width: size * 1.5, height: size * 1.5)
-                .background(Circle().fill(row.rank == 1 ? Theme.amber : Theme.surface))
-            Button {
-                renameText = row.team.name
-                renaming = row.team
-            } label: {
-                Text(row.team.name)
-                    .font(Theme.display(size, .bold))
-                    .foregroundStyle(Theme.text)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.6)
-            }
-            .buttonStyle(.plain)
-            Spacer(minLength: 8)
-            Button { model.adjust(row.team.id, by: -1) } label: { Image(systemName: "minus") }
-                .buttonStyle(SmallRoundButtonStyle())
-                .accessibilityLabel("Take a point from \(row.team.name)")
-            Text("\(row.score)")
-                .font(Theme.display(size * 1.1, .heavy))
-                .monospacedDigit()
-                .foregroundStyle(Theme.teal)
-                .frame(minWidth: size * 2.2)
-            Button { model.adjust(row.team.id, by: 1) } label: { Image(systemName: "plus") }
-                .buttonStyle(SmallRoundButtonStyle())
-                .accessibilityLabel("Give a point to \(row.team.name)")
-        }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 12)
-        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Theme.bg2))
-        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(row.rank == 1 ? Theme.amber.opacity(0.5) : Theme.line))
-    }
-
-    private var addTeamRow: some View {
-        HStack(spacing: 10) {
-            TextField("Add a team", text: $newTeam)
-                .textFieldStyle(.plain)
-                .font(Theme.body(17))
-                .padding(12)
-                .background(RoundedRectangle(cornerRadius: 12).fill(Theme.bg2))
-                .overlay(RoundedRectangle(cornerRadius: 12).stroke(Theme.line))
-                .submitLabel(.done)
-                .onSubmit(add)
-            Button("Add", action: add)
-                .buttonStyle(GhostButtonStyle(size: 16))
-                .disabled(newTeam.trimmingCharacters(in: .whitespaces).isEmpty)
-        }
-    }
-
-    private func add() {
-        model.addTeamToGame(newTeam)
-        newTeam = ""
-    }
-}
 
 struct SmallRoundButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {

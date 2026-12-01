@@ -7,7 +7,7 @@ struct TriviaNightApp: App {
     private let model: AppModel
 
     init() {
-        // CI screenshots: launch with `-uiDemo setup|teams|questions|saved|splash|game|timeup|answer|host|room|scorecard|scores|tiebreaker|end`.
+        // CI screenshots: launch with `-uiDemo setup|teams|questions|saved|splash|game|timeup|answer|host|room|scorecard|dashboard|tiebreaker|end`.
         if let demo = UserDefaults.standard.string(forKey: "uiDemo") {
             let m = AppModel(history: PlayHistory(url: nil), store: SavedGamesStore(url: nil), customStore: CustomQuestionStore(url: nil))
             m.applyDemo(demo)

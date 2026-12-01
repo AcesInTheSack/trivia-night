@@ -126,7 +126,7 @@ func scale(_ size: CGSize) -> CGFloat {
 // MARK: - Question slide (mirrored and TV)
 
 enum GameSheet: String, Identifiable {
-    case scores, jump, edit
+    case dashboard, jump, edit
     var id: String { rawValue }
 }
 
@@ -161,7 +161,7 @@ struct GameView: View {
         .animation(.easeInOut(duration: 0.25), value: model.showScoresOnTV)
         .gameSheets(model: model, sheet: $sheet)
         .background { if role.showsControls { GameKeyboardShortcuts(model: model, sheet: $sheet) } }
-        .onAppear { if role.showsControls && model.demoPanel == "scores" { sheet = .scores } }
+        .onAppear { if role.showsControls && model.demoPanel == "dashboard" { sheet = .dashboard } }
     }
 
     @ViewBuilder
@@ -336,32 +336,15 @@ struct StartTimerButton: View {
     }
 }
 
-/// The game menu: scores, jump, edit, rename, pause, finish.
+/// The Menu button: opens the host dashboard.
 struct GameMenu: View {
     let model: AppModel
     @Binding var sheet: GameSheet?
     var size: CGFloat = 15
-    @State private var confirmFinish = false
-    @State private var renaming = false
-    @State private var newName = ""
 
     var body: some View {
-        Menu {
-            Button { sheet = .scores } label: { Label(model.teams.isEmpty ? "Teams & scores" : "Scores", systemImage: "list.number") }
-            if !model.teams.isEmpty {
-                Button { model.openScorecard() } label: { Label("Grade this round so far", systemImage: "checklist") }
-            }
-            Button { sheet = .jump } label: { Label("Jump to question…", systemImage: "arrow.right.to.line") }
-            Button { sheet = .edit } label: { Label("Edit game…", systemImage: "slider.horizontal.3") }
-            Button {
-                newName = model.session?.name ?? ""
-                renaming = true
-            } label: { Label("Rename game…", systemImage: "pencil") }
-            Divider()
-            Button { model.pauseAndSave() } label: { Label("Pause & save for later", systemImage: "pause.circle") }
-            Button(role: .destructive) { confirmFinish = true } label: { Label("Finish game now", systemImage: "flag.checkered") }
-        } label: {
-            Label("Menu", systemImage: "ellipsis.circle")
+        Button { sheet = .dashboard } label: {
+            Label("Menu", systemImage: "line.3.horizontal")
                 .labelStyle(.titleAndIcon)
                 .font(Theme.body(size, .semibold))
                 .foregroundStyle(Theme.muted)
@@ -369,30 +352,21 @@ struct GameMenu: View {
                 .padding(.vertical, size * 0.7)
                 .background(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Theme.line, lineWidth: 1.5))
         }
-        .alert("Finish this game now?", isPresented: $confirmFinish) {
-            Button("Keep playing", role: .cancel) {}
-            Button("Finish") { model.finishGameNow() }
-        } message: {
-            Text(model.teams.isEmpty
-                 ? "Questions you haven’t reached are skipped. To stop for now and finish another time, use Pause & save instead."
-                 : "Questions you haven’t reached are skipped. You’ll grade this round first, then the final standings go up. To stop for now and finish another time, use Pause & save instead.")
-        }
-        .alert("Rename this game", isPresented: $renaming) {
-            TextField("Name", text: $newName)
-            Button("Cancel", role: .cancel) {}
-            Button("Save") { model.renameCurrent(newName) }
-        } message: {
-            Text("For example, “Tuesday league at the Brew Pub, week 3.”")
-        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Host dashboard")
     }
 }
 
 extension View {
-    /// Scores, Jump and Edit Game, shared by the mirrored and host screens.
+    /// The host dashboard, Jump and Edit Game, shared by the mirrored and host screens.
     func gameSheets(model: AppModel, sheet: Binding<GameSheet?>) -> some View {
         self
-            .fullScreenCover(isPresented: Binding(get: { sheet.wrappedValue == .scores }, set: { if !$0 { sheet.wrappedValue = nil } })) {
-                ScoresView(model: model)
+            .fullScreenCover(isPresented: Binding(get: { sheet.wrappedValue == .dashboard }, set: { if !$0 { sheet.wrappedValue = nil } })) {
+                HostDashboardView(model: model) { action in
+                    // Let the dashboard close before leaving the question (grading, pause, finish).
+                    sheet.wrappedValue = nil
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { action() }
+                }
             }
             .sheet(isPresented: Binding(get: { sheet.wrappedValue == .jump }, set: { if !$0 { sheet.wrappedValue = nil } })) {
                 JumpView(model: model)
@@ -404,7 +378,7 @@ extension View {
     }
 }
 
-/// Hardware keyboard or remote: arrows move, Space reveals, T starts the timer, S shows scores.
+/// Hardware keyboard or remote: arrows move, Space reveals, T starts the timer, M or S opens the host dashboard.
 struct GameKeyboardShortcuts: View {
     let model: AppModel
     @Binding var sheet: GameSheet?
@@ -415,7 +389,8 @@ struct GameKeyboardShortcuts: View {
             Button("") { model.previous() }.keyboardShortcut(.leftArrow, modifiers: [])
             Button("") { model.reveal() }.keyboardShortcut(.space, modifiers: [])
             Button("") { model.startTimer() }.keyboardShortcut("t", modifiers: [])
-            Button("") { sheet = .scores }.keyboardShortcut("s", modifiers: [])
+            Button("") { sheet = .dashboard }.keyboardShortcut("m", modifiers: [])
+            Button("") { sheet = .dashboard }.keyboardShortcut("s", modifiers: [])
         }
         .opacity(0)
         .accessibilityHidden(true)

@@ -632,7 +632,7 @@ final class HostModeTests: XCTestCase {
     func testEveryScreenshotDemoBuilds() {
         let expected: [String: Screen] = ["setup": .setup, "teams": .setup, "saved": .setup, "questions": .setup, "splash": .splash,
                                           "game": .game, "timeup": .game, "answer": .game, "host": .game, "room": .game,
-                                          "scorecard": .scorecard, "scores": .game, "tiebreaker": .tiebreaker, "end": .end]
+                                          "scorecard": .scorecard, "dashboard": .game, "tiebreaker": .tiebreaker, "end": .end]
         for (name, screen) in expected {
             let model = makeModel()
             model.applyDemo(name)
