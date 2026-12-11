@@ -78,6 +78,8 @@ struct SetupView: View {
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 10) {
+            PresentedBy()
+                .padding(.bottom, 6)
             // Side by side when there's room; otherwise Saved Games drops below the wordmark.
             // The wordmark never wraps; on a very narrow screen it shrinks a little.
             ViewThatFits(in: .horizontal) {

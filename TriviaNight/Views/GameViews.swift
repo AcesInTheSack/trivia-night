@@ -25,10 +25,13 @@ struct SplashView: View {
                 ConfettiView()
                 VStack(spacing: 0) {
                     Spacer()
-                    Text("WELCOME, EVERYBODY")
+                    CritterLogo(size: min(geo.size.width * 0.62, geo.size.height * (model.teams.isEmpty ? 0.34 : 0.28)))
+                        .padding(.bottom, 30 * s)
+                    Text("THE OREGON CRITTER & TRAVEL CO. PRESENTS")
                         .font(Theme.body(18 * s, .bold))
-                        .tracking(5 * s)
+                        .tracking(4 * s)
                         .foregroundStyle(Theme.amber)
+                        .multilineTextAlignment(.center)
                         .padding(.bottom, 18 * s)
                     (Text("It’s ").foregroundStyle(Theme.text) + Text("Trivia").foregroundStyle(Theme.amber) + Text("\nNight.").foregroundStyle(Theme.text))
                         .font(Theme.display(130 * s, .heavy))
@@ -59,8 +62,6 @@ struct SplashView: View {
                             .padding(.top, 36 * s)
                     }
                     Spacer()
-                    CompanyCredit(size: max(13, 18 * s))
-                        .padding(.bottom, 8 * s)
                 }
                 .padding(32)
                 .frame(maxWidth: .infinity)

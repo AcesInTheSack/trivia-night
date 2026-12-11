@@ -192,6 +192,43 @@ struct Wordmark: View {
     }
 }
 
+/// The Oregon Critter & Travel Co. logo, large, with a warm glow: the star of the splash screen.
+struct CritterLogo: View {
+    var size: CGFloat
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: size * 0.08, style: .continuous)
+        Image("critter-logo")
+            .resizable()
+            .scaledToFill()
+            .frame(width: size, height: size)
+            .clipShape(shape)
+            .overlay(shape.strokeBorder(Theme.amber, lineWidth: max(2, size * 0.008)))
+            .shadow(color: Theme.amber.opacity(0.45), radius: size * 0.1)
+            .accessibilityLabel("The Oregon Critter & Travel Co.")
+    }
+}
+
+/// Small logo tile and “The Oregon Critter & Travel Co. presents”, above the wordmark on setup.
+struct PresentedBy: View {
+    var body: some View {
+        HStack(spacing: 12) {
+            Image("critter-logo")
+                .resizable()
+                .scaledToFill()
+                .frame(width: 46, height: 46)
+                .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
+                .accessibilityHidden(true)
+            Text("THE OREGON CRITTER\n& TRAVEL CO. PRESENTS")
+                .font(Theme.body(11, .bold))
+                .tracking(1.5)
+                .foregroundStyle(Theme.amber)
+                .lineSpacing(3)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("The Oregon Critter & Travel Co. presents")
+    }
+}
+
 /// “by The Oregon Critter & Travel Co.” with the company logo.
 struct CompanyCredit: View {
     var size: CGFloat = 16
