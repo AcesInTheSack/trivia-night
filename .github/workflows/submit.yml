@@ -1,0 +1,76 @@
+name: Submit to App Store
+
+# Prepares the App Store version (build, What's New, iPhone screenshots, review notes)
+# and submits it for review, using the same API key as the TestFlight workflow.
+# Runs when the submit-release branch is pushed, or by hand from the Actions tab.
+on:
+  workflow_dispatch:
+  push:
+    branches: [submit-release]
+
+jobs:
+  submit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
+      BUNDLE_ID: com.acesinthesack.trivianight
+      VERSION: "2.0.0"
+      BUILD: "13"
+      SUBMIT: "1"
+      RELEASE_NOTES: release/release_notes.txt
+      SCREENSHOT_DIR: ${{ github.workspace }}/shots
+      SCREENSHOT_ORDER: >-
+        iphone-splash.png iphone-host.png iphone-room.png iphone-game.png iphone-answer.png
+        iphone-scorecard.png iphone-dashboard.png iphone-setup.png iphone-teams.png iphone-end.png
+      REVIEW_NOTES: >-
+        Works offline on one device, no account or sign-in. To see host mode, connect an Apple TV
+        through Control Center > Screen Mirroring, or plug in a USB-C or Lightning HDMI adapter:
+        the TV shows the room view and the device shows the private host controls.
+      CONTACT_FIRST: Philip
+      CONTACT_LAST: Harpster
+      CONTACT_PHONE: "+1 702-856-9561"
+      CONTACT_EMAIL: philharpster@gmail.com
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Get the App Store screenshots
+        run: |
+          git fetch --depth 1 origin screenshots
+          mkdir -p shots
+          git --work-tree=shots checkout FETCH_HEAD -- .
+          ls -l shots
+
+      - name: Install tools
+        run: pip install pyjwt cryptography
+
+      - name: Write API key
+        run: |
+          # Xcode expects the file to be named AuthKey_<KEY_ID>.p8.
+          # Accepts the raw .p8 text, a base64-encoded .p8 file, or just the key body.
+          KEY_PATH="$RUNNER_TEMP/AuthKey_${ASC_KEY_ID}.p8"
+          KEY_PATH="$KEY_PATH" python3 - <<'PY'
+          import base64, os, re, sys, textwrap
+          raw = os.environ["ASC_KEY_P8_BASE64"]
+          m = re.search(r"-----BEGIN PRIVATE KEY-----(.*?)-----END PRIVATE KEY-----", raw, re.S)
+          if not m:
+              try:
+                  decoded = base64.b64decode(re.sub(r"\s", "", raw)).decode("utf-8", "ignore")
+                  m = re.search(r"-----BEGIN PRIVATE KEY-----(.*?)-----END PRIVATE KEY-----", decoded, re.S)
+              except Exception:
+                  m = None
+          body = re.sub(r"[^A-Za-z0-9+/=]", "", m.group(1) if m else raw)
+          if len(body) < 100:
+              print("::error::ASC_KEY_P8_BASE64 doesn't look like an App Store Connect .p8 key.")
+              sys.exit(1)
+          pem = "-----BEGIN PRIVATE KEY-----\n" + "\n".join(textwrap.wrap(body, 64)) + "\n-----END PRIVATE KEY-----\n"
+          open(os.environ["KEY_PATH"], "w").write(pem)
+          print("Key file written.")
+          PY
+          openssl pkey -in "$KEY_PATH" -noout && echo "Key parses OK"
+          echo "KEY_PATH=$KEY_PATH" >> "$GITHUB_ENV"
+
+      - name: Prepare and submit
+        run: python3 scripts/asc_submit.py

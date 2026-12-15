@@ -1,0 +1,11 @@
+Host mode: connect a TV with AirPlay or an HDMI adapter, and your phone becomes a private host screen with the answers while the room sees the questions and timer.
+
+Keep score in the app. Add teams, grade each round on a scorecard, and settle ties with a closest-number tiebreaker.
+
+Venues: save a team list for each place you host. Teams follow you from venue to venue.
+
+Add your own questions by importing a spreadsheet or typing them in.
+
+Games save as you play. Pause a game and pick it up later, even on another night.
+
+A new host dashboard puts standings, corrections and game controls on one screen.
