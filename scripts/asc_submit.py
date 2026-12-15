@@ -156,10 +156,16 @@ if SHOT_DIR and SHOT_ORDER:
             "relationships": {"appStoreVersionLocalization": {"data": {
                 "type": "appStoreVersionLocalizations", "id": loc["id"]}}}}})["data"]
     set_id = target["id"]
-    old = call("GET", f"/v1/appScreenshotSets/{set_id}/appScreenshots?limit=50")["data"]
-    for o in old:
-        call("DELETE", f"/v1/appScreenshots/{o['id']}")
-    print(f"removed {len(old)} old iPhone screenshots from {target['attributes']['screenshotDisplayType']}")
+    for attempt in range(30):
+        old = call("GET", f"/v1/appScreenshotSets/{set_id}/relationships/appScreenshots?limit=50")["data"]
+        print(f"{len(old)} screenshots in {target['attributes']['screenshotDisplayType']} (check {attempt + 1})")
+        if not old:
+            break
+        for o in old:
+            call("DELETE", f"/v1/appScreenshots/{o['id']}", ok_missing=True)
+        time.sleep(6)
+    else:
+        fail("Old iPhone screenshots wouldn't clear from the set")
     for name in SHOT_ORDER:
         path = os.path.join(SHOT_DIR, name)
         blob = open(path, "rb").read()
